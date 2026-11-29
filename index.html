@@ -433,7 +433,7 @@
         .cards-section {
             position: relative;
             z-index: 1;
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             padding: 4rem 2rem 6rem;
         }
@@ -459,7 +459,7 @@
 
         .cards-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 1.5rem;
         }
 
@@ -568,6 +568,18 @@
             border-color: rgba(245, 158, 11, 0.3);
         }
 
+        /* Card 5 - Intérêts Composés */
+        .card-interets::before {
+            background: linear-gradient(90deg, var(--accent-cyan), #22d3ee);
+        }
+        .card-interets::after {
+            background: radial-gradient(ellipse at top, rgba(6, 182, 212, 0.08), transparent 60%);
+            box-shadow: 0 20px 60px rgba(6, 182, 212, 0.15), inset 0 1px 0 rgba(6, 182, 212, 0.2);
+        }
+        .card-interets:hover {
+            border-color: rgba(6, 182, 212, 0.3);
+        }
+
         /* Card icon */
         .card-icon {
             width: 56px;
@@ -601,6 +613,11 @@
             border: 1px solid rgba(245, 158, 11, 0.2);
         }
 
+        .card-interets .card-icon {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(34, 211, 238, 0.2));
+            border: 1px solid rgba(6, 182, 212, 0.2);
+        }
+
         .card-content {
             position: relative;
             z-index: 2;
@@ -619,6 +636,7 @@
         .card-regression .card-number { color: var(--accent-purple); }
         .card-fondamental .card-number { color: var(--accent-green); }
         .card-portefeuille .card-number { color: var(--accent-orange); }
+        .card-interets .card-number { color: var(--accent-cyan); }
 
         .card-title {
             font-size: 1.4rem;
@@ -683,6 +701,10 @@
             background: rgba(245, 158, 11, 0.1);
             color: var(--accent-orange);
         }
+        .card-interets .card-arrow {
+            background: rgba(6, 182, 212, 0.1);
+            color: var(--accent-cyan);
+        }
 
         .card:hover .card-arrow {
             transform: translateX(4px);
@@ -730,6 +752,8 @@
         .footer-links {
             display: flex;
             gap: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
         }
 
         .footer-links a {
@@ -765,6 +789,7 @@
         .card:nth-child(2) { animation-delay: 0.5s; }
         .card:nth-child(3) { animation-delay: 0.6s; }
         .card:nth-child(4) { animation-delay: 0.7s; }
+        .card:nth-child(5) { animation-delay: 0.8s; }
 
         /* ============================================
            RESPONSIVE
@@ -875,7 +900,7 @@
         </p>
         <div class="hero-stats">
             <div class="hero-stat">
-                <div class="hero-stat-value" id="counter1">4</div>
+                <div class="hero-stat-value" id="counter1">5</div>
                 <div class="hero-stat-label">Modules</div>
             </div>
             <div class="hero-stat">
@@ -1093,6 +1118,27 @@
                 </svg>
             </a>
 
+            <!-- Card 5 - Intérêts Composés -->
+            <a href="interets-composes.html" class="card card-interets">
+                <div class="card-icon">💰</div>
+                <div class="card-content">
+                    <div class="card-number">Module 05</div>
+                    <h3 class="card-title">Intérêts Composés</h3>
+                    <p class="card-description">
+                        Simulation CELI sur 20 à 40 ans. Allocation dynamique d'ETF, 
+                        réinvestissement DRIP, scénarios prudent et central avec projections.
+                    </p>
+                </div>
+                <div class="card-footer">
+                    <span class="card-link-text">Accéder</span>
+                    <div class="card-arrow">→</div>
+                </div>
+                <svg class="card-chart" viewBox="0 0 160 80">
+                    <path d="M0,75 Q60,65 100,40 T160,5" 
+                        fill="none" stroke="currentColor" stroke-width="2"/>
+                </svg>
+            </a>
+
         </div>
     </section>
 
@@ -1107,6 +1153,7 @@
                 <a href="regression.html">Régression</a>
                 <a href="fondamental.html">Fondamental</a>
                 <a href="portefeuille.html">Portefeuille</a>
+                <a href="interets-composes.html">Intérêts Composés</a>
             </div>
         </div>
     </footer>
