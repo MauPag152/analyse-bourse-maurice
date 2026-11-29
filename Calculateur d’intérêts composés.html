@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation CELI à Intérêts Composés — Portefeuille ETF</title>
+    <!-- Chargement de Tailwind CSS pour un design financier moderne et adaptatif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement de Chart.js pour le graphique interactif d'évolution patrimoniale -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Chargement de la police Inter pour une excellente lisibilité -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e3a5f',
+                            900: '#0f2542',
+                            950: '#09172b',
+                        },
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Chiffres tabulaires pour aligner parfaitement les montants financiers dans les tableaux */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Personnalisation douce des barres de défilement */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Suppression des flèches par défaut des champs numériques lorsque souhaité */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-navy-900">
+
+    <!-- Conteneur de notification toast (remplace alert() de façon élégante) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barre d'en-tête principale -->
+    <header class="bg-navy-900 text-white border-b border-navy-800 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-navy-800/90 border border-blue-400/20 text-blue-200 text-xs font-medium mb-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Compte d'Épargne Libre d'Impôt (CELI / TFSA) • Canada
+                    </div>
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+                        SIMULATION CELI À INTÉRÊTS COMPOSÉS — PORTEFEUILLE ETF
+                    </h1>
+                    <p id="dynamic-subtitle" class="mt-1.5 text-sm sm:text-base text-slate-300 font-normal">
+                        Modélisation patrimoniale dynamique • Composition 60% XEQT, 25% XEI, 15% VFV • Réinvestissement 100% des dividendes (DRIP)
+                    </p>
+                </div>
+
+                <!-- Actions globales : Export CSV & Réinitialisation -->
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button id="btn-export-csv" type="button"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Exporter CSV
+                    </button>
+                    <button id="btn-reset" type="button"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 text-white border border-white/15 text-sm font-medium transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Réinitialiser aux valeurs par défaut
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- ===================================================================== -->
+        <!-- BLOC 1 : PARAMÈTRES D'INVESTISSEMENT & ALLOCATION DES ETF             -->
+        <!-- ===================================================================== -->
+        <section aria-labelledby="bloc1-title" class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 id="bloc1-title" class="text-sm font-bold uppercase tracking-wider text-navy-900 flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-navy-900 text-white text-xs font-bold">1</span>
+                    Paramètres d'investissement & Allocation des ETF
+                </h2>
+                <span class="text-xs text-slate-500 hidden sm:inline">Tous les champs sont modifiables en direct</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- CARTE GAUCHE : Paramètres d'investissement (5 colonnes sur desktop) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-slate-100/80 border-b border-slate-200 px-5 py-3.5 flex items-center justify-between">
+                        <h3 class="font-bold text-navy-900 text-sm sm:text-base">Paramètres d'investissement</h3>
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-navy-900">Hypothèses</span>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Capital initial ($) -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <label for="input-capital" class="text-sm font-semibold text-slate-700">Capital initial ($)</label>
+                                <span id="badge-capital" class="text-xs font-bold text-navy-900 tabular-nums">100 000 $</span>
+                            </div>
+                            <div class="relative">
+                                <input id="input-capital" type="number" min="0" step="1000" value="100000"
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition">
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                            </div>
+                            <input id="range-capital" type="range" min="0" max="500000" step="5000" value="100000"
+                                class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-navy-900">
+                        </div>
+
+                        <!-- Cotisation mensuelle ($) -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <label for="input-monthly" class="text-sm font-semibold text-slate-700">Cotisation mensuelle ($)</label>
+                                <span id="badge-monthly" class="text-xs font-bold text-navy-900 tabular-nums">0 $ / mois</span>
+                            </div>
+                            <div class="relative">
+                                <input id="input-monthly" type="number" min="0" step="50" value="0"
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition">
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                            </div>
+                            <input id="range-monthly" type="range" min="0" max="3000" step="50" value="0"
+                                class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-navy-900">
+                        </div>
+
+                        <!-- Rendements bruts : Prudent vs Central -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                            <!-- Rendement brut Prudent -->
+                            <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                                <label for="input-rate-prudent" class="block text-xs font-bold text-slate-600 uppercase tracking-wide">
+                                    Rendement brut — Prudent
+                                </label>
+                                <div class="relative">
+                                    <input id="input-rate-prudent" type="number" min="0" max="30" step="0.10" value="8.00"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-7 text-sm font-bold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">%</span>
+                                </div>
+                                <input id="range-rate-prudent" type="range" min="1" max="15" step="0.25" value="8.00"
+                                    class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-700">
+                            </div>
+
+                            <!-- Rendement brut Central -->
+                            <div class="space-y-1.5 bg-emerald-50/60 p-3 rounded-xl border border-emerald-200/80">
+                                <label for="input-rate-central" class="block text-xs font-bold text-emerald-800 uppercase tracking-wide">
+                                    Rendement brut — Central
+                                </label>
+                                <div class="relative">
+                                    <input id="input-rate-central" type="number" min="0" max="30" step="0.10" value="9.50"
+                                        class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 pr-7 text-sm font-bold text-emerald-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-600 text-xs font-bold">%</span>
+                                </div>
+                                <input id="range-rate-central" type="range" min="1" max="18" step="0.25" value="9.50"
+                                    class="w-full h-1.5 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                            </div>
+                        </div>
+
+                        <!-- Sélecteur DRIP -->
+                        <div class="space-y-1.5">
+                            <label for="select-drip" class="block text-sm font-semibold text-slate-700">
+                                Réinvestissement des dividendes (DRIP)
+                            </label>
+                            <select id="select-drip"
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800 transition cursor-pointer">
+                                <option value="yes" selected>Oui (100 % libre d'impôt CELI)</option>
+                                <option value="no">Non (Dividendes encaissés hors capitalisation)</option>
+                            </select>
+                            <p id="drip-hint" class="text-xs text-slate-500 hidden">
+                                Mode sans DRIP : la croissance composée est réduite du rendement de dividende pondéré (dividendes versés en liquidités).
+                            </p>
+                        </div>
+
+                        <!-- Option déduction RFG / MER -->
+                        <div class="pt-1 border-t border-slate-100">
+                            <label class="flex items-start gap-3 cursor-pointer select-none p-2.5 rounded-xl hover:bg-slate-50 transition">
+                                <input id="check-deduct-mer" type="checkbox"
+                                    class="mt-0.5 h-4 w-4 rounded border-slate-300 text-navy-900 focus:ring-navy-800 cursor-pointer">
+                                <div class="text-xs leading-relaxed">
+                                    <span class="font-semibold text-slate-800 block">Déduire automatiquement le RFG / MER pondéré</span>
+                                    <span class="text-slate-500">Soustrait les frais de gestion pondérés du rendement brut (décoché par défaut pour reproduire exactement les taux nets du fichier Sheets).</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARTE DROITE : Allocation et caractéristiques des ETF (7 colonnes sur desktop) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-slate-100/80 border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-sm sm:text-base">Allocation et caractéristiques des ETF du portefeuille</h3>
+                        </div>
+                        <button id="btn-add-etf" type="button"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Ajouter un ETF
+                        </button>
+                    </div>
+
+                    <!-- Alerte de pondération si total != 100% -->
+                    <div id="weight-warning-banner" class="hidden bg-amber-50 border-b border-amber-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-amber-800 text-xs font-medium">
+                            <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <span id="weight-warning-text">Le poids total du portefeuille est différent de 100,0 %.</span>
+                        </div>
+                        <button id="btn-normalize-weights" type="button"
+                            class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition cursor-pointer">
+                            Normaliser à 100 %
+                        </button>
+                    </div>
+
+                    <!-- Tableau responsive des ETF -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Ticker ETF</th>
+                                    <th class="py-3 px-3 text-right">Poids (%)</th>
+                                    <th class="py-3 px-3 text-right">Montant initial</th>
+                                    <th class="py-3 px-3 text-right">RFG / MER (%)</th>
+                                    <th class="py-3 px-3 text-right">Rend. div. (%)</th>
+                                    <th class="py-3 px-3 text-right">Div. An 1</th>
+                                    <th class="py-3 px-2 text-center w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="etf-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Généré dynamiquement par JavaScript -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-navy-900/5 border-t-2 border-slate-300 font-bold text-slate-900 text-xs sm:text-sm tabular-nums">
+                                    <td class="py-3 px-4 text-navy-900">Total / Portefeuille</td>
+                                    <td id="etf-total-weight" class="py-3 px-3 text-right">100,0 %</td>
+                                    <td id="etf-total-amount" class="py-3 px-3 text-right">100 000 $</td>
+                                    <td id="etf-weighted-mer" class="py-3 px-3 text-right">0,00 %</td>
+                                    <td id="etf-weighted-div-yield" class="py-3 px-3 text-right">0,00 %</td>
+                                    <td id="etf-total-div-y1" class="py-3 px-3 text-right text-emerald-700">0 $</td>
+                                    <td class="py-3 px-2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Encadré Conditions de rendement net (Prudent vs Central) & Formule -->
+                    <div class="p-5 bg-slate-50/70 border-t border-slate-200 mt-auto space-y-3">
+                        <div class="text-xs font-bold uppercase tracking-wider text-navy-900">
+                            Conditions de rendement net (Prudent vs Central)
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Encadré Prudent -->
+                            <div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-semibold text-slate-500 block">Scénario Prudent</span>
+                                    <span id="summary-net-prudent" class="text-base font-extrabold text-slate-800 tabular-nums">8,00 % / an</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[11px] text-slate-400 block">Taux mensuel (i_m)</span>
+                                    <span id="summary-monthly-prudent" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md tabular-nums">0,6434 %</span>
+                                </div>
+                            </div>
+
+                            <!-- Encadré Central -->
+                            <div class="bg-white rounded-xl border border-emerald-200 p-3 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-semibold text-emerald-700 block">Scénario Central</span>
+                                    <span id="summary-net-central" class="text-base font-extrabold text-emerald-800 tabular-nums">9,50 % / an</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[11px] text-slate-400 block">Taux mensuel (i_m)</span>
+                                    <span id="summary-monthly-central" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md tabular-nums">0,7592 %</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Formule officielle affichée -->
+                        <div class="rounded-xl bg-navy-900 text-slate-200 px-3.5 py-2.5 text-xs font-mono overflow-x-auto">
+                            <span class="text-emerald-400 font-bold">Formule :</span>
+                            Valeur = Capital × (1 + i_m)<sup>(N×12)</sup> + Cotisation_m × [((1 + i_m)<sup>(N×12)</sup> - 1) / i_m] • <span class="text-blue-300">Croissance 100% à l'abri de l'impôt CELI</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- BLOC 2 : TABLEAU SYNTHÈSE DES JALONS PATRIMONIAUX CLÉS (5,10,15,20A)  -->
+        <!-- ===================================================================== -->
+        <section aria-labelledby="bloc2-title" class="space-y-4">
+            <h2 id="bloc2-title" class="text-sm font-bold uppercase tracking-wider text-navy-900 flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-navy-900 text-white text-xs font-bold">2</span>
+                Tableau synthèse des jalons patrimoniaux clés (5, 10, 15 et 20 ans)
+            </h2>
+
+            <!-- Cartes KPI rapides (5, 10, 15, 20 ans - Scénario Central) -->
+            <div id="kpi-milestones-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Généré dynamiquement -->
+            </div>
+
+            <!-- Tableau synthèse exact -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-navy-900 text-white text-xs font-semibold">
+                                <th class="py-3.5 px-4">Horizon</th>
+                                <th class="py-3.5 px-4 text-right">Capital investi ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-navy-800/70">Valeur CELI — Prudent ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-navy-800/70">Gain libre d'impôt — Prudent ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-emerald-900/60">Valeur CELI — Central ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-emerald-900/60">Gain libre d'impôt — Central ($)</th>
+                                <th class="py-3.5 px-4 text-right">Rente annuelle div. — Central ($/an)</th>
+                                <th class="py-3.5 px-4 text-right">Rente mensuelle div. — Central ($/mois)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="milestones-table-body" class="divide-y divide-slate-200 text-sm tabular-nums">
+                            <!-- Généré dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- BLOC 4 : GRAPHIQUE D'ÉVOLUTION COMPARATIVE DU PATRIMOINE CELI          -->
+        <!-- ===================================================================== -->
+        <section aria-labelledby="bloc4-title" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <h2 id="bloc4-title" class="text-sm font-bold uppercase tracking-wider text-navy-900 flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-navy-900 text-white text-xs font-bold">3</span>
+                    Graphique d'évolution comparative du patrimoine CELI
+                </h2>
+
+                <!-- Sélecteur de mode graphique (Courbes comparatives vs Barres empilées) -->
+                <div class="inline-flex rounded-xl bg-slate-200/80 p-1 self-start sm:self-auto">
+                    <button id="chart-mode-line" type="button"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition cursor-pointer">
+                        Courbes comparatives
+                    </button>
+                    <button id="chart-mode-bar" type="button"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                        Barres empilées (Capital vs Gains)
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                <div class="relative w-full h-[340px] sm:h-[400px]">
+                    <canvas id="wealthChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- BLOC 3 : PROJECTION PATRIMONIALE ANNUELLE DÉTAILLÉE (INTÉRÊTS COMPOSÉS) -->
+        <!-- ===================================================================== -->
+        <section aria-labelledby="bloc3-title" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <h2 id="bloc3-title" class="text-sm font-bold uppercase tracking-wider text-navy-900 flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-navy-900 text-white text-xs font-bold">4</span>
+                    Projection patrimoniale annuelle détaillée (Intérêts composés mensuels)
+                </h2>
+
+                <!-- Sélecteur d'horizon (20 ans par défaut, extensible à 30 ou 40 ans) -->
+                <div class="flex items-center gap-2">
+                    <label for="select-horizon" class="text-xs font-semibold text-slate-600">Horizon de projection :</label>
+                    <select id="select-horizon"
+                        class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-800 cursor-pointer">
+                        <option value="20" selected>20 ans (Standard Sheets)</option>
+                        <option value="25">25 ans</option>
+                        <option value="30">30 ans</option>
+                        <option value="40">40 ans</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto max-h-[600px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 z-10">
+                            <tr class="bg-navy-900 text-white text-xs font-semibold shadow-sm">
+                                <th class="py-3.5 px-4">Année</th>
+                                <th class="py-3.5 px-4 text-right">Cotisations cumulées ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-navy-800">Valeur CELI — Prudent ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-navy-800">Intérêts & gains cumulés — Prudent ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-emerald-900">Valeur CELI — Central ($)</th>
+                                <th class="py-3.5 px-4 text-right bg-emerald-900">Intérêts & gains cumulés — Central ($)</th>
+                                <th class="py-3.5 px-4 text-right">Dividendes estimés — Central ($/an)</th>
+                                <th class="py-3.5 px-4 text-right">Dividendes estimés — Central ($/mois)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="annual-table-body" class="divide-y divide-slate-100 text-sm tabular-nums">
+                            <!-- Généré dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p>Simulation CELI à intérêts composés • Modélisation éducative libre d'impôt.</p>
+        <p>Les rendements passés ou projetés ne garantissent pas les rendements futurs.</p>
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- LOGIQUE JAVASCRIPT : ÉTAT, CALCULS FINANCIERS, RENDU DOM & GRAPHIQUE      -->
+    <!-- ========================================================================= -->
+    <script>
+        // --- 1. CONFIGURATION INITIALE ET ÉTAT DE L'APPLICATION ---
+        const DEFAULT_STATE = {
+            initialCapital: 100000,
+            monthlyContribution: 0,
+            grossRatePrudent: 8.00,
+            grossRateCentral: 9.50,
+            drip: 'yes', // 'yes' | 'no'
+            deductMer: false,
+            horizonYears: 20,
+            chartMode: 'line', // 'line' | 'bar'
+            etfs: [
+                { id: 1, ticker: 'TSE:XEQT', weight: 60.0, mer: 0.00, divYield: 0.00 },
+                { id: 2, ticker: 'TSE:XEI',  weight: 25.0, mer: 0.00, divYield: 0.00 },
+                { id: 3, ticker: 'TSE:VFV',  weight: 15.0, mer: 0.00, divYield: 0.00 }
+            ]
+        };
+
+        // Copie profonde de l'état courant
+        let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        let nextEtfId = 4;
+        let wealthChartInstance = null;
+
+        // --- 2. UTILITAIRES DE FORMATAGE MONÉTAIRE CANADIEN ---
+        const formatCAD = (value) => {
+            const rounded = Math.round(value);
+            return rounded.toLocaleString('fr-CA').replace(/\u00A0/g, ' ') + ' $';
+        };
+
+        const formatPercent = (value, decimals = 2) => {
+            return value.toFixed(decimals).replace('.', ',') + ' %';
+        };
+
+        // Notification non intrusive (remplace alert())
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-emerald-700' : (type === 'warning' ? 'bg-amber-600' : 'bg-navy-900');
+            toast.className = `${bgColor} text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- 3. MOTEUR DE CALCUL FINANCIER ---
+        /**
+         * Calcule la valeur future avec capitalisation mensuelle exacte :
+         * Valeur = Capital * (1 + i_m)^(N*12) + Cotisation_m * [((1 + i_m)^(N*12) - 1) / i_m]
+         */
+        function calculateFutureValue(capital, monthlyContrib, annualRateDecimal, years) {
+            const months = years * 12;
+            if (months === 0) return capital;
+            if (Math.abs(annualRateDecimal) < 1e-10) {
+                return capital + monthlyContrib * months;
+            }
+            const monthlyRate = Math.pow(1 + annualRateDecimal, 1 / 12) - 1;
+            const compoundFactor = Math.pow(1 + monthlyRate, months);
+            return capital * compoundFactor + monthlyContrib * ((compoundFactor - 1) / monthlyRate);
+        }
+
+        function computeModel() {
+            // Agrégation des métriques du portefeuille ETF
+            let totalWeight = 0;
+            let weightedMerSum = 0;
+            let weightedDivYieldSum = 0;
+
+            state.etfs.forEach(etf => {
+                const w = Number(etf.weight) || 0;
+                const mer = Number(etf.mer) || 0;
+                const div = Number(etf.divYield) || 0;
+                totalWeight += w;
+                weightedMerSum += (w / 100) * mer;
+                weightedDivYieldSum += (w / 100) * div;
+            });
+
+            // RFG et Rendement dividende pondérés (en %)
+            const weightedMer = weightedMerSum;
+            const weightedDivYield = weightedDivYieldSum;
+
+            // Calcul des taux annuels nets (%)
+            let netRatePrudent = Number(state.grossRatePrudent) || 0;
+            let netRateCentral = Number(state.grossRateCentral) || 0;
+
+            if (state.deductMer) {
+                netRatePrudent = Math.max(0, netRatePrudent - weightedMer);
+                netRateCentral = Math.max(0, netRateCentral - weightedMer);
+            }
+
+            // Si DRIP désactivé ("Non"), les dividendes sont encaissés et ne se capitalisent pas
+            if (state.drip === 'no') {
+                netRatePrudent = Math.max(0, netRatePrudent - weightedDivYield);
+                netRateCentral = Math.max(0, netRateCentral - weightedDivYield);
+            }
+
+            const decPrudent = netRatePrudent / 100;
+            const decCentral = netRateCentral / 100;
+
+            const monthlyRatePrudent = (Math.pow(1 + decPrudent, 1 / 12) - 1) * 100;
+            const monthlyRateCentral = (Math.pow(1 + decCentral, 1 / 12) - 1) * 100;
+
+            // Génération des projections annuelles de l'année 0 jusqu'à horizonYears (au minimum 20 ans pour les jalons)
+            const maxYear = Math.max(20, state.horizonYears);
+            const projections = [];
+
+            for (let year = 0; year <= maxYear; year++) {
+                const investedCapital = state.initialCapital + (state.monthlyContribution * 12 * year);
+                const valPrudent = calculateFutureValue(state.initialCapital, state.monthlyContribution, decPrudent, year);
+                const valCentral = calculateFutureValue(state.initialCapital, state.monthlyContribution, decCentral, year);
+
+                const gainPrudent = valPrudent - investedCapital;
+                const gainCentral = valCentral - investedCapital;
+
+                const annualDivCentral = valCentral * (weightedDivYield / 100);
+                const monthlyDivCentral = annualDivCentral / 12;
+
+                projections.push({
+                    year,
+                    investedCapital,
+                    valPrudent,
+                    gainPrudent,
+                    valCentral,
+                    gainCentral,
+                    annualDivCentral,
+                    monthlyDivCentral
+                });
+            }
+
+            return {
+                totalWeight,
+                weightedMer,
+                weightedDivYield,
+                netRatePrudent,
+                netRateCentral,
+                monthlyRatePrudent,
+                monthlyRateCentral,
+                projections
+            };
+        }
+
+        // --- 4. RENDU DES COMPOSANTS DE L'INTERFACE ---
+
+        // Mise à jour du sous-titre dynamique de l'en-tête
+        function renderHeaderSubtitle() {
+            const compParts = state.etfs
+                .filter(e => (Number(e.weight) || 0) > 0)
+                .map(e => {
+                    const cleanTicker = (e.ticker || 'ETF').replace(/^TSE:/i, '').trim();
+                    const wStr = Number.isInteger(Number(e.weight)) ? Number(e.weight) : Number(e.weight).toFixed(1);
+                    return `${wStr}% ${cleanTicker}`;
+                });
+
+            const compText = compParts.length > 0 ? compParts.join(', ') : 'Portefeuille personnalisé';
+            const dripText = state.drip === 'yes'
+                ? 'Réinvestissement 100% des dividendes (DRIP)'
+                : 'Dividendes encaissés (sans DRIP)';
+
+            document.getElementById('dynamic-subtitle').textContent =
+                `Modélisation patrimoniale dynamique • Composition ${compText} • ${dripText}`;
+        }
+
+        // Rendu du tableau dynamique des ETF
+        function renderEtfTable(model) {
+            const tbody = document.getElementById('etf-table-body');
+            tbody.innerHTML = '';
+
+            state.etfs.forEach((etf) => {
+                const initAmount = state.initialCapital * ((Number(etf.weight) || 0) / 100);
+                const divYear1 = initAmount * ((Number(etf.divYield) || 0) / 100);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition group';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4">
+                        <input type="text" data-id="${etf.id}" data-field="ticker" value="${etf.ticker}"
+                            aria-label="Ticker ETF"
+                            class="etf-input w-28 sm:w-32 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2.5 py-1.5 text-xs sm:text-sm font-bold text-navy-900 uppercase focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </td>
+                    <td class="py-2.5 px-3 text-right">
+                        <input type="number" step="0.5" min="0" max="100" data-id="${etf.id}" data-field="weight" value="${etf.weight}"
+                            aria-label="Poids en pourcentage"
+                            class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </td>
+                    <td class="py-2.5 px-3 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                        ${formatCAD(initAmount)}
+                    </td>
+                    <td class="py-2.5 px-3 text-right">
+                        <input type="number" step="0.01" min="0" max="10" data-id="${etf.id}" data-field="mer" value="${Number(etf.mer).toFixed(2)}"
+                            aria-label="RFG ou MER en pourcentage"
+                            class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </td>
+                    <td class="py-2.5 px-3 text-right">
+                        <input type="number" step="0.05" min="0" max="25" data-id="${etf.id}" data-field="divYield" value="${Number(etf.divYield).toFixed(2)}"
+                            aria-label="Rendement de dividende en pourcentage"
+                            class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800">
+                    </td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
+                        ${formatCAD(divYear1)}
+                    </td>
+                    <td class="py-2.5 px-2 text-center">
+                        <button type="button" data-remove-id="${etf.id}" title="Supprimer cet ETF"
+                            class="btn-remove-etf p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer ${state.etfs.length <= 1 ? 'opacity-30 pointer-events-none' : ''}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Mise à jour de la ligne Total / Portefeuille
+            const totalWeightEl = document.getElementById('etf-total-weight');
+            const warningBanner = document.getElementById('weight-warning-banner');
+            const isWeightValid = Math.abs(model.totalWeight - 100) < 0.05;
+
+            totalWeightEl.textContent = formatPercent(model.totalWeight, 1);
+            if (isWeightValid) {
+                totalWeightEl.className = 'py-3 px-3 text-right text-emerald-700 font-extrabold';
+                warningBanner.classList.add('hidden');
+            } else {
+                totalWeightEl.className = 'py-3 px-3 text-right text-amber-600 font-extrabold';
+                document.getElementById('weight-warning-text').textContent =
+                    `Attention : le poids total est de ${formatPercent(model.totalWeight, 1)} (au lieu de 100,0 %).`;
+                warningBanner.classList.remove('hidden');
+            }
+
+            const totalAllocatedAmount = state.initialCapital * (model.totalWeight / 100);
+            const totalDivY1 = totalAllocatedAmount * (model.weightedDivYield / 100);
+
+            document.getElementById('etf-total-amount').textContent = formatCAD(totalAllocatedAmount);
+            document.getElementById('etf-weighted-mer').textContent = formatPercent(model.weightedMer, 2);
+            document.getElementById('etf-weighted-div-yield').textContent = formatPercent(model.weightedDivYield, 2);
+            document.getElementById('etf-total-div-y1').textContent = formatCAD(totalDivY1);
+
+            // Mise à jour de l'encadré Conditions de rendement net
+            document.getElementById('summary-net-prudent').textContent = `${formatPercent(model.netRatePrudent, 2)} / an`;
+            document.getElementById('summary-monthly-prudent').textContent = formatPercent(model.monthlyRatePrudent, 4);
+            document.getElementById('summary-net-central').textContent = `${formatPercent(model.netRateCentral, 2)} / an`;
+            document.getElementById('summary-monthly-central').textContent = formatPercent(model.monthlyRateCentral, 4);
+
+            // Attacher les écouteurs sur les champs nouvellement créés
+            document.querySelectorAll('.etf-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const id = Number(e.target.dataset.id);
+                    const field = e.target.dataset.field;
+                    const etfObj = state.etfs.find(item => item.id === id);
+                    if (!etfObj) return;
+
+                    if (field === 'ticker') {
+                        etfObj.ticker = e.target.value;
+                    } else {
+                        etfObj[field] = parseFloat(e.target.value) || 0;
+                    }
+                    updateAll(false); // Ne pas reconstruire les inputs ETF pendant la frappe
+                });
+            });
+
+            document.querySelectorAll('.btn-remove-etf').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (state.etfs.length <= 1) return;
+                    const id = Number(e.currentTarget.dataset.removeId);
+                    state.etfs = state.etfs.filter(item => item.id !== id);
+                    updateAll(true);
+                    showToast('ETF retiré du portefeuille.');
+                });
+            });
+        }
+
+        // Mise à jour uniquement des cellules calculées du tableau ETF (sans perdre le focus pendant la saisie)
+        function updateEtfCalculatedCellsOnly(model) {
+            const rows = document.querySelectorAll('#etf-table-body tr');
+            state.etfs.forEach((etf, idx) => {
+                if (!rows[idx]) return;
+                const initAmount = state.initialCapital * ((Number(etf.weight) || 0) / 100);
+                const divYear1 = initAmount * ((Number(etf.divYield) || 0) / 100);
+                const cells = rows[idx].querySelectorAll('td');
+                if (cells[2]) cells[2].textContent = formatCAD(initAmount);
+                if (cells[5]) cells[5].textContent = formatCAD(divYear1);
+            });
+
+            const totalWeightEl = document.getElementById('etf-total-weight');
+            const warningBanner = document.getElementById('weight-warning-banner');
+            const isWeightValid = Math.abs(model.totalWeight - 100) < 0.05;
+
+            totalWeightEl.textContent = formatPercent(model.totalWeight, 1);
+            if (isWeightValid) {
+                totalWeightEl.className = 'py-3 px-3 text-right text-emerald-700 font-extrabold';
+                warningBanner.classList.add('hidden');
+            } else {
+                totalWeightEl.className = 'py-3 px-3 text-right text-amber-600 font-extrabold';
+                document.getElementById('weight-warning-text').textContent =
+                    `Attention : le poids total est de ${formatPercent(model.totalWeight, 1)} (au lieu de 100,0 %).`;
+                warningBanner.classList.remove('hidden');
+            }
+
+            const totalAllocatedAmount = state.initialCapital * (model.totalWeight / 100);
+            const totalDivY1 = totalAllocatedAmount * (model.weightedDivYield / 100);
+
+            document.getElementById('etf-total-amount').textContent = formatCAD(totalAllocatedAmount);
+            document.getElementById('etf-weighted-mer').textContent = formatPercent(model.weightedMer, 2);
+            document.getElementById('etf-weighted-div-yield').textContent = formatPercent(model.weightedDivYield, 2);
+            document.getElementById('etf-total-div-y1').textContent = formatCAD(totalDivY1);
+
+            document.getElementById('summary-net-prudent').textContent = `${formatPercent(model.netRatePrudent, 2)} / an`;
+            document.getElementById('summary-monthly-prudent').textContent = formatPercent(model.monthlyRatePrudent, 4);
+            document.getElementById('summary-net-central').textContent = `${formatPercent(model.netRateCentral, 2)} / an`;
+            document.getElementById('summary-monthly-central').textContent = formatPercent(model.monthlyRateCentral, 4);
+        }
+
+        // Rendu des cartes KPI et du tableau synthèse des jalons (5, 10, 15, 20 ans)
+        function renderMilestones(model) {
+            const milestoneYears = [5, 10, 15, 20];
+            const kpiGrid = document.getElementById('kpi-milestones-grid');
+            const tbody = document.getElementById('milestones-table-body');
+
+            kpiGrid.innerHTML = '';
+            tbody.innerHTML = '';
+
+            milestoneYears.forEach(yr => {
+                const row = model.projections[yr];
+                if (!row) return;
+
+                // Carte KPI rapide
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-emerald-300 transition';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-navy-900 text-white">
+                            Horizon ${yr} ans
+                        </span>
+                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md tabular-nums">
+                            +${formatCAD(row.gainCentral)}
+                        </span>
+                    </div>
+                    <div class="text-xs text-slate-500">Valeur CELI (Central)</div>
+                    <div class="text-xl sm:text-2xl font-extrabold text-navy-900 tabular-nums mt-0.5">
+                        ${formatCAD(row.valCentral)}
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                        <span>Prudent : <strong>${formatCAD(row.valPrudent)}</strong></span>
+                        <span class="text-emerald-700 font-semibold">${formatCAD(row.monthlyDivCentral)}/m</span>
+                    </div>
+                `;
+                kpiGrid.appendChild(card);
+
+                // Ligne du tableau synthèse
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-bold text-navy-900">${yr} ans</td>
+                    <td class="py-3.5 px-4 text-right text-slate-700">${formatCAD(row.investedCapital)}</td>
+                    <td class="py-3.5 px-4 text-right font-semibold text-slate-800 bg-blue-50/30">${formatCAD(row.valPrudent)}</td>
+                    <td class="py-3.5 px-4 text-right font-medium text-blue-700 bg-blue-50/30">+${formatCAD(row.gainPrudent)}</td>
+                    <td class="py-3.5 px-4 text-right font-bold text-navy-900 bg-emerald-50/40">${formatCAD(row.valCentral)}</td>
+                    <td class="py-3.5 px-4 text-right font-bold text-emerald-700 bg-emerald-50/40">+${formatCAD(row.gainCentral)}</td>
+                    <td class="py-3.5 px-4 text-right text-slate-700">${formatCAD(row.annualDivCentral)}</td>
+                    <td class="py-3.5 px-4 text-right font-semibold text-emerald-700">${formatCAD(row.monthlyDivCentral)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Rendu du tableau détaillé année par année (Années 1 à N)
+        function renderAnnualTable(model) {
+            const tbody = document.getElementById('annual-table-body');
+            tbody.innerHTML = '';
+
+            for (let yr = 1; yr <= state.horizonYears; yr++) {
+                const row = model.projections[yr];
+                if (!row) continue;
+
+                const isMilestone = [5, 10, 15, 20, 25, 30, 40].includes(yr);
+                const tr = document.createElement('tr');
+                tr.className = isMilestone
+                    ? 'bg-amber-50/40 hover:bg-amber-50/80 font-medium transition'
+                    : 'hover:bg-slate-50 transition';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-bold text-navy-900">
+                        Année ${yr}
+                        ${isMilestone ? '<span class="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" title="Jalon clé"></span>' : ''}
+                    </td>
+                    <td class="py-3 px-4 text-right text-slate-600">${formatCAD(row.investedCapital)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-800 bg-blue-50/20">${formatCAD(row.valPrudent)}</td>
+                    <td class="py-3 px-4 text-right text-blue-700 bg-blue-50/20">+${formatCAD(row.gainPrudent)}</td>
+                    <td class="py-3 px-4 text-right font-bold text-navy-900 bg-emerald-50/30">${formatCAD(row.valCentral)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-emerald-700 bg-emerald-50/30">+${formatCAD(row.gainCentral)}</td>
+                    <td class="py-3 px-4 text-right text-slate-700">${formatCAD(row.annualDivCentral)}</td>
+                    <td class="py-3 px-4 text-right font-medium text-emerald-700">${formatCAD(row.monthlyDivCentral)}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // Rendu / Mise à jour du graphique Chart.js
+        function renderChart(model) {
+            const ctx = document.getElementById('wealthChart').getContext('2d');
+            const slice = model.projections.slice(0, state.horizonYears + 1);
+
+            const labels = slice.map(d => `Année ${d.year}`);
+            const capitalData = slice.map(d => Math.round(d.investedCapital));
+            const prudentData = slice.map(d => Math.round(d.valPrudent));
+            const centralData = slice.map(d => Math.round(d.valCentral));
+            const centralGainsData = slice.map(d => Math.max(0, Math.round(d.gainCentral)));
+
+            if (wealthChartInstance) {
+                wealthChartInstance.destroy();
+            }
+
+            const isBar = state.chartMode === 'bar';
+
+            const datasets = isBar
+                ? [
+                    {
+                        label: 'Capital investi ($)',
+                        data: capitalData,
+                        backgroundColor: '#64748b',
+                        borderRadius: 4,
+                        stack: 'stack0'
+                    },
+                    {
+                        label: 'Gains composés libre d\'impôt — Central ($)',
+                        data: centralGainsData,
+                        backgroundColor: '#10b981',
+                        borderRadius: 4,
+                        stack: 'stack0'
+                    }
+                ]
+                : [
+                    {
+                        label: `Valeur CELI — Central (${formatPercent(model.netRateCentral, 2)})`,
+                        data: centralData,
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderWidth: 3,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        fill: true,
+                        tension: 0.25
+                    },
+                    {
+                        label: `Valeur CELI — Prudent (${formatPercent(model.netRatePrudent, 2)})`,
+                        data: prudentData,
+                        borderColor: '#1e3a5f',
+                        backgroundColor: 'rgba(30, 58, 95, 0.06)',
+                        borderWidth: 2.5,
+                        pointRadius: 2.5,
+                        pointHoverRadius: 5,
+                        fill: false,
+                        tension: 0.25
+                    },
+                    {
+                        label: 'Cotisations cumulées ($)',
+                        data: capitalData,
+                        borderColor: '#94a3b8',
+                        backgroundColor: 'rgba(148, 163, 184, 0.15)',
+                        borderWidth: 2,
+                        borderDash: [6, 4],
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        fill: true,
+                        tension: 0
+                    }
+                ];
+
+            wealthChartInstance = new Chart(ctx, {
+                type: isBar ? 'bar' : 'line',
+                data: {
+                    labels,
+                    datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 16,
+                                font: {
+                                    family: 'Inter',
+                                    size: 12,
+                                    weight: '600'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f2542',
+                            titleFont: { family: 'Inter', size: 13, weight: '700' },
+                            bodyFont: { family: 'Inter', size: 12 },
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.parsed.y || 0;
+                                    return ` ${context.dataset.label} : ${formatCAD(val)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: isBar,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                color: '#64748b'
+                            }
+                        },
+                        y: {
+                            stacked: isBar,
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f1f5f9'
+                            },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                color: '#64748b',
+                                callback: function(value) {
+                                    return value.toLocaleString('fr-CA').replace(/\u00A0/g, ' ') + ' $';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 5. ORCHESTRATION GLOBALE & ÉVÉNEMENTS ---
+        function updateAll(rebuildEtfRows = true) {
+            // Synchronisation des badges visuels
+            document.getElementById('badge-capital').textContent = formatCAD(state.initialCapital);
+            document.getElementById('badge-monthly').textContent = `${formatCAD(state.monthlyContribution)} / mois`;
+
+            // Indication visuelle si DRIP = Non
+            const dripHint = document.getElementById('drip-hint');
+            if (state.drip === 'no') {
+                dripHint.classList.remove('hidden');
+            } else {
+                dripHint.classList.add('hidden');
+            }
+
+            const model = computeModel();
+            renderHeaderSubtitle();
+
+            if (rebuildEtfRows) {
+                renderEtfTable(model);
+            } else {
+                updateEtfCalculatedCellsOnly(model);
+            }
+
+            renderMilestones(model);
+            renderAnnualTable(model);
+            renderChart(model);
+        }
+
+        // Synchronisation bidirectionnelle Input <-> Slider
+        function bindInputAndSlider(inputId, rangeId, stateKey, maxSliderVal) {
+            const inputEl = document.getElementById(inputId);
+            const rangeEl = document.getElementById(rangeId);
+
+            inputEl.addEventListener('input', () => {
+                const val = Math.max(0, parseFloat(inputEl.value) || 0);
+                state[stateKey] = val;
+                if (val <= maxSliderVal) {
+                    rangeEl.value = val;
+                }
+                updateAll(false);
+            });
+
+            rangeEl.addEventListener('input', () => {
+                const val = parseFloat(rangeEl.value) || 0;
+                state[stateKey] = val;
+                inputEl.value = stateKey.includes('Rate') ? val.toFixed(2) : val;
+                updateAll(false);
+            });
+        }
+
+        // Exportation CSV des projections
+        function exportProjectionsToCSV() {
+            const model = computeModel();
+            const headers = [
+                'Annee',
+                'Cotisations cumulees ($)',
+                'Valeur CELI - Prudent ($)',
+                'Interets & gains cumules - Prudent ($)',
+                'Valeur CELI - Central ($)',
+                'Interets & gains cumules - Central ($)',
+                'Dividendes estimes - Central ($/an)',
+                'Dividendes estimes - Central ($/mois)'
+            ];
+
+            const rows = [headers.join(';')];
+            for (let yr = 1; yr <= state.horizonYears; yr++) {
+                const r = model.projections[yr];
+                rows.push([
+                    r.year,
+                    Math.round(r.investedCapital),
+                    Math.round(r.valPrudent),
+                    Math.round(r.gainPrudent),
+                    Math.round(r.valCentral),
+                    Math.round(r.gainCentral),
+                    Math.round(r.annualDivCentral),
+                    Math.round(r.monthlyDivCentral)
+                ].join(';'));
+            }
+
+            // Ajout du BOM UTF-8 pour ouverture propre dans Excel / Google Sheets
+            const csvContent = '\uFEFF' + rows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Simulation_CELI_ETF_${state.horizonYears}ans.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Fichier CSV exporté avec succès !', 'success');
+        }
+
+        // Réinitialisation aux valeurs exactes du Sheets
+        function resetToDefaults() {
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            nextEtfId = 4;
+
+            document.getElementById('input-capital').value = state.initialCapital;
+            document.getElementById('range-capital').value = state.initialCapital;
+            document.getElementById('input-monthly').value = state.monthlyContribution;
+            document.getElementById('range-monthly').value = state.monthlyContribution;
+            document.getElementById('input-rate-prudent').value = state.grossRatePrudent.toFixed(2);
+            document.getElementById('range-rate-prudent').value = state.grossRatePrudent;
+            document.getElementById('input-rate-central').value = state.grossRateCentral.toFixed(2);
+            document.getElementById('range-rate-central').value = state.grossRateCentral;
+            document.getElementById('select-drip').value = state.drip;
+            document.getElementById('check-deduct-mer').checked = state.deductMer;
+            document.getElementById('select-horizon').value = state.horizonYears;
+
+            setChartMode('line', false);
+            updateAll(true);
+            showToast('Paramètres réinitialisés aux valeurs par défaut.', 'info');
+        }
+
+        function setChartMode(mode, triggerRender = true) {
+            state.chartMode = mode;
+            const btnLine = document.getElementById('chart-mode-line');
+            const btnBar = document.getElementById('chart-mode-bar');
+
+            if (mode === 'line') {
+                btnLine.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition cursor-pointer';
+                btnBar.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            } else {
+                btnBar.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition cursor-pointer';
+                btnLine.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            }
+
+            if (triggerRender) {
+                renderChart(computeModel());
+            }
+        }
+
+        // Initialisation au chargement du DOM
+        document.addEventListener('DOMContentLoaded', () => {
+            bindInputAndSlider('input-capital', 'range-capital', 'initialCapital', 500000);
+            bindInputAndSlider('input-monthly', 'range-monthly', 'monthlyContribution', 3000);
+            bindInputAndSlider('input-rate-prudent', 'range-rate-prudent', 'grossRatePrudent', 15);
+            bindInputAndSlider('input-rate-central', 'range-rate-central', 'grossRateCentral', 18);
+
+            document.getElementById('select-drip').addEventListener('change', (e) => {
+                state.drip = e.target.value;
+                updateAll(false);
+            });
+
+            document.getElementById('check-deduct-mer').addEventListener('change', (e) => {
+                state.deductMer = e.target.checked;
+                updateAll(false);
+            });
+
+            document.getElementById('select-horizon').addEventListener('change', (e) => {
+                state.horizonYears = parseInt(e.target.value, 10) || 20;
+                updateAll(false);
+            });
+
+            // Ajouter un ETF
+            document.getElementById('btn-add-etf').addEventListener('click', () => {
+                state.etfs.push({
+                    id: nextEtfId++,
+                    ticker: 'TSE:ZSP',
+                    weight: 0.0,
+                    mer: 0.09,
+                    divYield: 1.20
+                });
+                updateAll(true);
+                showToast('Nouvelle ligne ETF ajoutée.');
+            });
+
+            // Normaliser les poids à 100 %
+            document.getElementById('btn-normalize-weights').addEventListener('click', () => {
+                const sum = state.etfs.reduce((acc, item) => acc + (Number(item.weight) || 0), 0);
+                if (sum <= 0) {
+                    const equalWeight = +(100 / state.etfs.length).toFixed(1);
+                    state.etfs.forEach(item => item.weight = equalWeight);
+                } else {
+                    let runningSum = 0;
+                    state.etfs.forEach((item, idx) => {
+                        if (idx === state.etfs.length - 1) {
+                            item.weight = Math.max(0, +(100 - runningSum).toFixed(1));
+                        } else {
+                            const norm = +(((Number(item.weight) || 0) / sum) * 100).toFixed(1);
+                            item.weight = norm;
+                            runningSum += norm;
+                        }
+                    });
+                }
+                updateAll(true);
+                showToast('Pondération normalisée à 100,0 %.', 'success');
+            });
+
+            // Boutons mode graphique
+            document.getElementById('chart-mode-line').addEventListener('click', () => setChartMode('line', true));
+            document.getElementById('chart-mode-bar').addEventListener('click', () => setChartMode('bar', true));
+
+            // Boutons globaux
+            document.getElementById('btn-export-csv').addEventListener('click', exportProjectionsToCSV);
+            document.getElementById('btn-reset').addEventListener('click', resetToDefaults);
+
+            // Premier rendu complet
+            updateAll(true);
+        });
+    </script>
+</body>
+</html>
