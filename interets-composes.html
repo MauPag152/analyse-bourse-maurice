@@ -141,12 +141,35 @@
                                 <span id="badge-capital" class="text-xs font-bold text-navy-900 tabular-nums">100 000 $</span>
                             </div>
                             <div class="relative">
-                                <input id="input-capital" type="number" min="0" step="1000" value="100000"
+                                <input id="input-capital" type="number" min="0" max="10000000" step="any" value="100000"
                                     class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition">
-                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
                             </div>
-                            <input id="range-capital" type="range" min="0" max="500000" step="5000" value="100000"
+                            <input id="range-capital" type="range" min="0" max="1000000" step="1000" value="100000"
                                 class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-navy-900">
+                            <!-- Boutons de sélection rapide pour le Capital initial -->
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <button type="button" data-quick-capital="10000"
+                                    class="quick-capital-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-slate-700 text-xs font-semibold tabular-nums transition cursor-pointer">
+                                    10 000 $
+                                </button>
+                                <button type="button" data-quick-capital="50000"
+                                    class="quick-capital-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-slate-700 text-xs font-semibold tabular-nums transition cursor-pointer">
+                                    50 000 $
+                                </button>
+                                <button type="button" data-quick-capital="100000"
+                                    class="quick-capital-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-slate-700 text-xs font-semibold tabular-nums transition cursor-pointer">
+                                    100 000 $
+                                </button>
+                                <button type="button" data-quick-capital="250000"
+                                    class="quick-capital-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-slate-700 text-xs font-semibold tabular-nums transition cursor-pointer">
+                                    250 000 $
+                                </button>
+                                <button type="button" data-quick-capital="500000"
+                                    class="quick-capital-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-slate-700 text-xs font-semibold tabular-nums transition cursor-pointer">
+                                    500 000 $
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Cotisation mensuelle ($) -->
@@ -156,11 +179,11 @@
                                 <span id="badge-monthly" class="text-xs font-bold text-navy-900 tabular-nums">0 $ / mois</span>
                             </div>
                             <div class="relative">
-                                <input id="input-monthly" type="number" min="0" step="50" value="0"
+                                <input id="input-monthly" type="number" min="0" max="10000000" step="any" value="0"
                                     class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition">
-                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
                             </div>
-                            <input id="range-monthly" type="range" min="0" max="3000" step="50" value="0"
+                            <input id="range-monthly" type="range" min="0" max="10000" step="50" value="0"
                                 class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-navy-900">
                         </div>
 
@@ -172,9 +195,9 @@
                                     Rendement brut — Prudent
                                 </label>
                                 <div class="relative">
-                                    <input id="input-rate-prudent" type="number" min="0" max="30" step="0.10" value="8.00"
+                                    <input id="input-rate-prudent" type="number" min="0" max="100" step="any" value="8.00"
                                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-7 text-sm font-bold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600">
-                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">%</span>
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold pointer-events-none">%</span>
                                 </div>
                                 <input id="range-rate-prudent" type="range" min="1" max="15" step="0.25" value="8.00"
                                     class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-700">
@@ -186,9 +209,9 @@
                                     Rendement brut — Central
                                 </label>
                                 <div class="relative">
-                                    <input id="input-rate-central" type="number" min="0" max="30" step="0.10" value="9.50"
+                                    <input id="input-rate-central" type="number" min="0" max="100" step="any" value="9.50"
                                         class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 pr-7 text-sm font-bold text-emerald-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600">
-                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-600 text-xs font-bold">%</span>
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-600 text-xs font-bold pointer-events-none">%</span>
                                 </div>
                                 <input id="range-rate-central" type="range" min="1" max="18" step="0.25" value="9.50"
                                     class="w-full h-1.5 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
@@ -1003,42 +1026,42 @@
             const dripHint = document.getElementById('drip-hint');
             if (state.drip === 'no') {
                 dripHint.classList.remove('hidden');
-            } else {
-                dripHint.classList.add('hidden');
-            }
-
-            const model = computeModel();
-            renderHeaderSubtitle();
-
-            if (rebuildEtfRows) {
-                renderEtfTable(model);
-            } else {
-                updateEtfCalculatedCellsOnly(model);
-            }
-
-            renderMilestones(model);
-            renderAnnualTable(model);
-            renderChart(model);
-        }
-
-        // Synchronisation bidirectionnelle Input <-> Slider
-        function bindInputAndSlider(inputId, rangeId, stateKey, maxSliderVal) {
+        // Synchronisation bidirectionnelle Input <-> Slider sans jamais bloquer la saisie clavier
+        function bindInputAndSlider(inputId, rangeId, stateKey, maxSliderVal, isRate = false) {
             const inputEl = document.getElementById(inputId);
             const rangeEl = document.getElementById(rangeId);
 
+            // Pendant la frappe : lire la valeur sans jamais modifier inputEl.value
             inputEl.addEventListener('input', () => {
-                const val = Math.max(0, parseFloat(inputEl.value) || 0);
+                const raw = inputEl.value.trim();
+                const parsed = raw === '' ? 0 : parseFloat(raw.replace(',', '.'));
+                const val = Number.isFinite(parsed) ? Math.max(0, Math.min(10000000, parsed)) : 0;
+
                 state[stateKey] = val;
-                if (val <= maxSliderVal) {
-                    rangeEl.value = val;
-                }
+                rangeEl.value = Math.min(val, maxSliderVal);
                 updateAll(false);
             });
 
+            // Nettoyer et formater uniquement lorsque l'utilisateur quitte le champ (blur / change)
+            const normalizeInputOnBlur = () => {
+                const raw = inputEl.value.trim();
+                const parsed = raw === '' ? 0 : parseFloat(raw.replace(',', '.'));
+                const val = Number.isFinite(parsed) ? Math.max(0, Math.min(10000000, parsed)) : 0;
+
+                state[stateKey] = val;
+                inputEl.value = isRate ? val.toFixed(2) : String(val);
+                rangeEl.value = Math.min(val, maxSliderVal);
+                updateAll(false);
+            };
+
+            inputEl.addEventListener('blur', normalizeInputOnBlur);
+            inputEl.addEventListener('change', normalizeInputOnBlur);
+
+            // Déplacement du curseur : met à jour le champ et les calculs
             rangeEl.addEventListener('input', () => {
                 const val = parseFloat(rangeEl.value) || 0;
                 state[stateKey] = val;
-                inputEl.value = stateKey.includes('Rate') ? val.toFixed(2) : val;
+                inputEl.value = isRate ? val.toFixed(2) : String(val);
                 updateAll(false);
             });
         }
@@ -1129,10 +1152,21 @@
 
         // Initialisation au chargement du DOM
         document.addEventListener('DOMContentLoaded', () => {
-            bindInputAndSlider('input-capital', 'range-capital', 'initialCapital', 500000);
-            bindInputAndSlider('input-monthly', 'range-monthly', 'monthlyContribution', 3000);
-            bindInputAndSlider('input-rate-prudent', 'range-rate-prudent', 'grossRatePrudent', 15);
-            bindInputAndSlider('input-rate-central', 'range-rate-central', 'grossRateCentral', 18);
+            bindInputAndSlider('input-capital', 'range-capital', 'initialCapital', 1000000, false);
+            bindInputAndSlider('input-monthly', 'range-monthly', 'monthlyContribution', 10000, false);
+            bindInputAndSlider('input-rate-prudent', 'range-rate-prudent', 'grossRatePrudent', 15, true);
+            bindInputAndSlider('input-rate-central', 'range-rate-central', 'grossRateCentral', 18, true);
+
+            // Boutons rapides pour le Capital initial
+            document.querySelectorAll('.quick-capital-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = parseFloat(btn.dataset.quickCapital) || 0;
+                    state.initialCapital = val;
+                    document.getElementById('input-capital').value = String(val);
+                    document.getElementById('range-capital').value = Math.min(val, 1000000);
+                    updateAll(false);
+                });
+            });
 
             document.getElementById('select-drip').addEventListener('change', (e) => {
                 state.drip = e.target.value;
