@@ -12,13 +12,62 @@
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
         .tabular-nums { font-variant-numeric: tabular-nums; }
-        input[type="range"] { accent-color: #0f2542; }
-        #range-rate-prudent { accent-color: #2563eb; }
-        #range-rate-central { accent-color: #059669; }
+        input[type="range"] { accent-color: #38bdf8; }
+        #range-rate-prudent { accent-color: #3b82f6; }
+        #range-rate-central { accent-color: #10b981; }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        ::-webkit-scrollbar-track { background: #0f172a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* ===== BOUTON ACCUEIL ===== */
+        .home-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 14px; border-radius: 10px;
+            background: #0b1120; border: 1px solid #1e293b;
+            color: #60a5fa; font-weight: 600; font-size: 14px;
+            text-decoration: none; transition: background .15s, border-color .15s;
+        }
+        .home-btn:hover { background: #1e293b; border-color: #334155; color: #93c5fd; }
+
+        /* ===== THÈME FONCÉ ===== */
+        body.bg-slate-50 { background: #0b1120 !important; color: #e2e8f0 !important; }
+        .bg-white { background-color: #111b2e !important; }
+        [class*="bg-slate-50"] { background-color: #16223a !important; }
+        [class*="bg-slate-100"] { background-color: #1a2740 !important; }
+        [class*="bg-slate-200"] { background-color: #334155 !important; }
+        [class*="bg-blue-50"] { background-color: rgba(59,130,246,.10) !important; }
+        [class*="bg-emerald-50"] { background-color: rgba(16,185,129,.10) !important; }
+        [class*="bg-amber-50"] { background-color: rgba(245,158,11,.10) !important; }
+        .bg-blue-100 { background-color: rgba(59,130,246,.22) !important; }
+        [class*="hover:bg-slate-50"]:hover { background-color: #1a2740 !important; }
+        [class*="hover:bg-slate-900"]:hover { background-color: #334155 !important; }
+        [class*="hover:bg-red-50"]:hover { background-color: rgba(239,68,68,.15) !important; }
+
+        .text-slate-900, .text-slate-800 { color: #f1f5f9 !important; }
+        .text-slate-700 { color: #e2e8f0 !important; }
+        .text-slate-600 { color: #cbd5e1 !important; }
+        .text-slate-500, .text-slate-400 { color: #94a3b8 !important; }
+        .text-blue-900, .text-blue-700 { color: #60a5fa !important; }
+        .text-emerald-900, .text-emerald-800, .text-emerald-700 { color: #34d399 !important; }
+        .text-emerald-600 { color: #10b981 !important; }
+        .text-amber-800, .text-amber-700 { color: #fbbf24 !important; }
+        .text-amber-600 { color: #f59e0b !important; }
+        [class*="hover:text-slate-900"]:hover { color: #fff !important; }
+
+        [class*="border-slate-"] { border-color: #2b3a55 !important; }
+        [class*="border-emerald-"] { border-color: rgba(52,211,153,.35) !important; }
+        [class*="border-amber-"] { border-color: rgba(245,158,11,.35) !important; }
+        [class*="divide-slate"] > * { border-color: #243049 !important; }
+
+        input[type="text"], select {
+            background-color: #0b1120 !important;
+            color: #f1f5f9 !important;
+            border-color: #334155 !important;
+        }
+        input[type="text"]:focus, select:focus { background-color: #0f172a !important; }
+        option { background: #0f172a; color: #f1f5f9; }
+        input[type="checkbox"] { accent-color: #10b981; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
@@ -29,6 +78,13 @@
     <!-- En-tête principal -->
     <header class="bg-[#0f172a] text-white border-b border-slate-800 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <!-- Bouton retour Accueil (haut gauche) -->
+            <div class="mb-4">
+                <a href="index.html" class="home-btn" title="Retour à l'accueil">
+                    <span aria-hidden="true">🏠</span> Accueil
+                </a>
+            </div>
+
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/90 border border-emerald-400/25 text-emerald-300 text-xs font-semibold mb-2.5">
@@ -70,7 +126,7 @@
         <section class="space-y-4">
             <div class="flex items-center justify-between">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold">1</span>
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold border border-slate-700">1</span>
                     Paramètres d'investissement & Allocation des ETF
                 </h2>
                 <span class="text-xs text-slate-500 hidden sm:inline">Tous les champs sont modifiables en direct</span>
@@ -94,7 +150,7 @@
                             </div>
                             <div class="relative">
                                 <input id="input-capital" type="text" inputmode="decimal" value="100000"
-                                    class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900 transition">
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
                                 <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
                             </div>
                             <input id="range-capital" type="range" min="0" max="1000000" step="1000" value="100000"
@@ -116,7 +172,7 @@
                             </div>
                             <div class="relative">
                                 <input id="input-monthly" type="text" inputmode="decimal" value="0"
-                                    class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900 transition">
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 pr-8 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
                                 <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm pointer-events-none">$</span>
                             </div>
                             <input id="range-monthly" type="range" min="0" max="10000" step="50" value="0"
@@ -158,7 +214,7 @@
                                 Réinvestissement des dividendes (DRIP)
                             </label>
                             <select id="select-drip"
-                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer">
+                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
                                 <option value="yes" selected>Oui (100 % libre d'impôt CELI)</option>
                                 <option value="no">Non (dividendes versés en espèces)</option>
                             </select>
@@ -191,7 +247,7 @@
                                 Équilibrer 100%
                             </button>
                             <button id="btn-add-etf" type="button"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                                 </svg>
@@ -271,7 +327,7 @@
                             </div>
                         </div>
 
-                        <div class="rounded-xl bg-[#0f172a] text-slate-200 px-3.5 py-2.5 text-xs font-mono overflow-x-auto">
+                        <div class="rounded-xl bg-[#0f172a] border border-slate-700 text-slate-200 px-3.5 py-2.5 text-xs font-mono overflow-x-auto">
                             <span class="text-emerald-400 font-bold">Formule :</span>
                             Valeur = Capital × (1 + i_m)<sup>(N×12)</sup> + Cotisation_m × [((1 + i_m)<sup>(N×12)</sup> - 1) / i_m] • <span class="text-blue-300">Croissance 100% à l'abri de l'impôt CELI</span>
                         </div>
@@ -283,7 +339,7 @@
         <!-- SECTION 2 : TABLEAU SYNTHÈSE DES JALONS PATRIMONIAUX CLÉS (5, 10, 15 ET 20 ANS) -->
         <section class="space-y-4">
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold">2</span>
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold border border-slate-700">2</span>
                 Tableau synthèse des jalons patrimoniaux clés (5, 10, 15 et 20 ans)
             </h2>
 
@@ -314,13 +370,13 @@
         <section class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold">3</span>
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold border border-slate-700">3</span>
                     Graphique d'évolution comparative du patrimoine CELI
                 </h2>
 
                 <div class="inline-flex rounded-xl bg-slate-200/80 p-1 self-start sm:self-auto">
                     <button id="chart-mode-line" type="button"
-                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer">
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition cursor-pointer">
                         Courbes comparatives
                     </button>
                     <button id="chart-mode-bar" type="button"
@@ -341,14 +397,14 @@
         <section class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold">4</span>
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0f172a] text-white text-xs font-bold border border-slate-700">4</span>
                     Projection patrimoniale annuelle détaillée (Intérêts composés mensuels)
                 </h2>
 
                 <div class="flex items-center gap-2">
                     <label for="select-horizon" class="text-xs font-semibold text-slate-600">Horizon de projection :</label>
                     <select id="select-horizon"
-                        class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer">
+                        class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
                         <option value="20" selected>20 ans (Standard Sheets)</option>
                         <option value="25">25 ans</option>
                         <option value="30">30 ans</option>
@@ -408,6 +464,9 @@
             let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
             let nextEtfId = 4;
             let wealthChartInstance = null;
+
+            const ACTIVE_BTN = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition cursor-pointer';
+            const INACTIVE_BTN = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
 
             function parseLocaleNumber(raw, fallback = 0) {
                 if (raw === null || raw === undefined) return fallback;
@@ -549,22 +608,22 @@
                         tr.innerHTML = `
                             <td class="py-2.5 px-4">
                                 <input type="text" data-id="${etf.id}" data-field="ticker" value="${etf.ticker}"
-                                    class="etf-input w-28 sm:w-32 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-slate-900">
+                                    class="etf-input w-28 sm:w-32 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500">
                             </td>
                             <td class="py-2.5 px-3 text-right">
                                 <input type="text" inputmode="decimal" data-id="${etf.id}" data-field="weight" value="${etf.weight}"
-                                    class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900">
+                                    class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500">
                             </td>
                             <td class="py-2.5 px-3 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
                                 ${formatCAD(initAmount)}
                             </td>
                             <td class="py-2.5 px-3 text-right">
                                 <input type="text" inputmode="decimal" data-id="${etf.id}" data-field="mer" value="${Number(etf.mer).toFixed(2)}"
-                                    class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900">
+                                    class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500">
                             </td>
                             <td class="py-2.5 px-3 text-right">
                                 <input type="text" inputmode="decimal" data-id="${etf.id}" data-field="divYield" value="${Number(etf.divYield).toFixed(2)}"
-                                    class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900">
+                                    class="etf-input w-20 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white px-2 py-1.5 text-right text-xs sm:text-sm text-slate-700 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500">
                             </td>
                             <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
                                 ${formatCAD(divYear1)}
@@ -712,8 +771,8 @@
                 const maxVal = Math.max(1000, ...slice.map(d => d.valCentral)) * 1.08;
 
                 // Grille horizontale et axe Y
-                ctx.strokeStyle = '#e2e8f0';
-                ctx.fillStyle = '#64748b';
+                ctx.strokeStyle = '#1e293b';
+                ctx.fillStyle = '#94a3b8';
                 ctx.font = '11px Inter, sans-serif';
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'middle';
@@ -767,8 +826,8 @@
                         ctx.restore();
                     };
                     drawLine('investedCapital', '#94a3b8', true);
-                    drawLine('valPrudent', '#1e3a5f', false);
-                    drawLine('valCentral', '#059669', false);
+                    drawLine('valPrudent', '#60a5fa', false);
+                    drawLine('valCentral', '#34d399', false);
                 }
             }
 
@@ -817,8 +876,8 @@
                             {
                                 label: `Scénario Central (${formatPercent(model.netRateCentral, 2)})`,
                                 data: centralData,
-                                borderColor: '#059669',
-                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                borderColor: '#34d399',
+                                backgroundColor: 'rgba(16, 185, 129, 0.15)',
                                 borderWidth: 3,
                                 pointRadius: 3,
                                 pointHoverRadius: 6,
@@ -828,8 +887,8 @@
                             {
                                 label: `Scénario Prudent (${formatPercent(model.netRatePrudent, 2)})`,
                                 data: prudentData,
-                                borderColor: '#1e3a5f',
-                                backgroundColor: 'rgba(30, 58, 95, 0.06)',
+                                borderColor: '#60a5fa',
+                                backgroundColor: 'rgba(96, 165, 250, 0.08)',
                                 borderWidth: 2.5,
                                 pointRadius: 2.5,
                                 pointHoverRadius: 5,
@@ -840,7 +899,7 @@
                                 label: 'Capital investi ($)',
                                 data: capitalData,
                                 borderColor: '#94a3b8',
-                                backgroundColor: 'rgba(148, 163, 184, 0.12)',
+                                backgroundColor: 'rgba(148, 163, 184, 0.10)',
                                 borderWidth: 2,
                                 borderDash: [6, 4],
                                 pointRadius: 0,
@@ -860,13 +919,16 @@
                                 legend: {
                                     position: 'top',
                                     labels: {
+                                        color: '#e2e8f0',
                                         usePointStyle: true,
                                         padding: 16,
                                         font: { family: 'Inter', size: 12, weight: '600' }
                                     }
                                 },
                                 tooltip: {
-                                    backgroundColor: '#0f172a',
+                                    backgroundColor: '#020617',
+                                    borderColor: '#334155',
+                                    borderWidth: 1,
                                     titleFont: { family: 'Inter', size: 13, weight: '700' },
                                     bodyFont: { family: 'Inter', size: 12 },
                                     padding: 12,
@@ -880,15 +942,15 @@
                                 x: {
                                     stacked: isBar,
                                     grid: { display: false },
-                                    ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
+                                    ticks: { font: { family: 'Inter', size: 11 }, color: '#94a3b8' }
                                 },
                                 y: {
                                     stacked: isBar,
                                     beginAtZero: true,
-                                    grid: { color: '#f1f5f9' },
+                                    grid: { color: '#1e293b' },
                                     ticks: {
                                         font: { family: 'Inter', size: 11 },
-                                        color: '#64748b',
+                                        color: '#94a3b8',
                                         callback: (val) => formatCAD(val)
                                     }
                                 }
@@ -954,13 +1016,8 @@
                 state.chartMode = mode;
                 const btnLine = document.getElementById('chart-mode-line');
                 const btnBar = document.getElementById('chart-mode-bar');
-                if (mode === 'line') {
-                    btnLine.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer';
-                    btnBar.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
-                } else {
-                    btnBar.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer';
-                    btnLine.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
-                }
+                btnLine.className = mode === 'line' ? ACTIVE_BTN : INACTIVE_BTN;
+                btnBar.className = mode === 'bar' ? ACTIVE_BTN : INACTIVE_BTN;
                 renderChart(computeModel());
             }
 
