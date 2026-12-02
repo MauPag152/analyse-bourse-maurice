@@ -245,7 +245,7 @@
            LAST UPDATE BAR
            ============================================ */
         .last-update {
-            font-size: 10px; color: #555; padding: 4px 14px;
+            font-size: 10px; color: #787b86; padding: 4px 14px;
             background: #1c1f2e; border-bottom: 1px solid #2a2e3e;
             display: flex; align-items: center; gap: 6px;
         }
@@ -398,10 +398,16 @@
 // STATE
 // ═══════════════════════════════════════════
 let currentTicker = '', currentTimeframe = 'D', rawCandles = [];
-let refreshTimer = null, countdownTimer = null, countdownVal = 15;
+let loopTimer = null, countdownVal = 15, refreshTick = 0;
 let priceChart, volumeChart, rsiChart;
 let candleSeries, sma20S, sma50S, sma200S, volumeSeries, rsiSeries;
+let rsiLines = [];
+let cMap = {}, rMap = {};
 let prevClose = null, currentMeta = {};
+let isDemoMode = false, isRefreshing = false, loadSeq = 0;
+let directBlocked = (typeof location !== 'undefined' && location.protocol === 'file:');
+let workingProxyIdx = 0;
+let wlInitialized = false, wlUpdating = false;
 
 // ═══════════════════════════════════════════
 // LISTE DES TITRES (menu déroulant + watchlist)
@@ -480,7 +486,6 @@ const NAME_OF = Object.fromEntries(ALL_ITEMS.map(i => [i.sym, i.name]));
 
 // ═══════════════════════════════════════════
 // NORMALISATION DES TICKERS (actions canadiennes)
-// Accepte : RY.TO · TSX:RY · TSXV:XXX · CSE:XXX · BAM.A.TO · "RY" (essai auto .TO)
 // ═══════════════════════════════════════════
 function normalizeTicker(raw) {
     let s = (raw || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -495,13 +500,11 @@ function normalizeTicker(raw) {
         if (ex === 'NEO') return sym + '.NE';
         return sym;
     }
-    // Classes d'actions canadiennes : BAM.A.TO -> BAM-A.TO
     const suf = s.match(/^(.+)\.(TO|V|CN|NE)$/);
     if (suf) return suf[1].replace(/\./g, '-') + '.' + suf[2];
     return s;
 }
 
-// Si le ticker n'a pas de suffixe et n'existe pas côté US, on essaie les bourses canadiennes
 function candidateTickers(t) {
     const list = [t];
     if (/^[A-Z0-9-]{1,6}$/.test(t) && !t.includes('.') && !t.includes('=') && !t.startsWith('^')) {
@@ -511,22 +514,83 @@ function candidateTickers(t) {
 }
 
 // ═══════════════════════════════════════════
-// YAHOO FINANCE FETCH
+// YAHOO FINANCE FETCH (anti-cache + rotation de proxys)
 // ═══════════════════════════════════════════
-const PROXIES = [
-    url => 'https://corsproxy.io/?' + encodeURIComponent(url),
-    url => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+function withCacheBuster(url) {
+    return url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+}
+
+async function fetchWithTimeout(url, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+        return await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function isValidYahooPayload(data) {
+    if (!data || typeof data !== 'object') return false;
+    if (data.chart?.error?.code === 'Unauthorized' || data.finance?.error?.code === 'Unauthorized') return false;
+    return Boolean(data.chart || data.quotes || data.finance);
+}
+
+const TRANSPORTS = [
+    async (targetUrl) => {
+        const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), 8000);
+        if (!r.ok) return null;
+        const wrapper = await r.json();
+        if (!wrapper || !wrapper.contents) return null;
+        return JSON.parse(wrapper.contents);
+    },
+    async (targetUrl) => {
+        const r = await fetchWithTimeout('https://proxy.cors.dev/?' + targetUrl, 8000);
+        if (!r.ok) return null;
+        return await r.json();
+    },
+    async (targetUrl) => {
+        const r = await fetchWithTimeout('https://corsproxy.io/?url=' + encodeURIComponent(targetUrl), 7000);
+        if (!r.ok) return null;
+        return await r.json();
+    },
+    async (targetUrl) => {
+        const r = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl), 8000);
+        if (!r.ok) return null;
+        return await r.json();
+    },
+    async (targetUrl) => {
+        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), 8000);
+        if (!r.ok) return null;
+        return await r.json();
+    },
 ];
 
 async function yFetch(url) {
-    try {
-        const r = await fetch(url, {signal: AbortSignal.timeout(6000)});
-        if (r.ok) return await r.json();
-    } catch(e) {}
-    for (const pf of PROXIES) {
+    const busted = withCacheBuster(url);
+
+    if (!directBlocked) {
         try {
-            const r = await fetch(pf(url), {signal: AbortSignal.timeout(8000)});
-            if (r.ok) return await r.json();
+            const r = await fetchWithTimeout(busted, 3500);
+            if (r.ok) {
+                const json = await r.json();
+                if (isValidYahooPayload(json)) return json;
+            }
+        } catch(e) {
+            if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+                directBlocked = true;
+            }
+        }
+    }
+
+    for (let k = 0; k < TRANSPORTS.length; k++) {
+        const idx = (workingProxyIdx + k) % TRANSPORTS.length;
+        try {
+            const json = await TRANSPORTS[idx](busted);
+            if (isValidYahooPayload(json)) {
+                workingProxyIdx = idx;
+                return json;
+            }
         } catch(e) {}
     }
     return null;
@@ -535,88 +599,96 @@ async function yFetch(url) {
 function chartURL(ticker, interval) {
     const ivMap = {'5':'5m','15':'15m','60':'60m','D':'1d','W':'1wk','M':'1mo'};
     const rgMap = {'5':'5d','15':'1mo','60':'6mo','D':'2y','W':'5y','M':'10y'};
-    const iv = ivMap[interval]||'1d', rg = rgMap[interval]||'2y';
+    const iv = ivMap[interval] || '1d', rg = rgMap[interval] || '2y';
     return `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=${iv}&range=${rg}&includePrePost=false`;
 }
 
-function quoteURL(ticker) {
-    return `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(ticker)}?modules=price`;
-}
-
-function quoteURLv6(ticker) {
-    return `https://query1.finance.yahoo.com/v6/finance/quote?symbols=${encodeURIComponent(ticker)}`;
+function formatDateInTz(unixSec, tz) {
+    try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz || 'America/New_York',
+            year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(new Date(unixSec * 1000));
+        const y = parts.find(p => p.type === 'year')?.value;
+        const m = parts.find(p => p.type === 'month')?.value;
+        const d = parts.find(p => p.type === 'day')?.value;
+        if (y && m && d) return `${y}-${m}-${d}`;
+    } catch(e) {}
+    const d = new Date(unixSec * 1000);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
 }
 
 async function fetchChart(ticker, interval) {
     const json = await yFetch(chartURL(ticker, interval));
     if (!json?.chart?.result?.[0]) return null;
     const res = json.chart.result[0];
-    const meta = res.meta, ts = res.timestamp, q = res.indicators.quote[0];
+    const meta = res.meta, ts = res.timestamp, q = res.indicators?.quote?.[0];
     if (!ts || !q) return null;
-    const candles = [];
+
+    const isDailyOrHigher = ['D','W','M'].includes(interval);
+    const tz = meta.exchangeTimezoneName || 'America/New_York';
+    const byTime = new Map();
+
     for (let i = 0; i < ts.length; i++) {
-        const o=q.open[i], h=q.high[i], l=q.low[i], c=q.close[i], v=q.volume[i];
-        if (o==null||h==null||l==null||c==null) continue;
-        let time;
-        if (['D','W','M'].includes(interval)) {
-            const d=new Date(ts[i]*1000);
-            time=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        } else { time = ts[i]; }
-        candles.push({time, open:rd(o), high:rd(h), low:rd(l), close:rd(c), volume:v||0});
+        const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i], v = q.volume[i];
+        if (o == null || h == null || l == null || c == null) continue;
+        const time = isDailyOrHigher ? formatDateInTz(ts[i], tz) : ts[i];
+        byTime.set(time, {time, open: rd(o), high: rd(h), low: rd(l), close: rd(c), volume: v || 0});
     }
+
+    const candles = Array.from(byTime.values()).sort((a, b) =>
+        typeof a.time === 'string' ? a.time.localeCompare(b.time) : a.time - b.time
+    );
+    if (!candles.length) return null;
+
     return {
         symbol: meta.symbol,
         name: meta.shortName || meta.longName || NAME_OF[meta.symbol] || meta.symbol,
-        currency: meta.currency || 'USD',
-        regularMarketPrice: meta.regularMarketPrice,
-        previousClose: meta.previousClose || meta.chartPreviousClose,
+        currency: meta.currency || (isCanadian(meta.symbol) ? 'CAD' : 'USD'),
+        regularMarketPrice: meta.regularMarketPrice ?? candles[candles.length - 1].close,
+        regularMarketTime: meta.regularMarketTime || null,
+        exchangeTimezoneName: tz,
+        previousClose: meta.previousClose ?? null,
         candles
     };
 }
 
 async function fetchRealtimePrice(ticker) {
-    let json = await yFetch(quoteURLv6(ticker));
-    if (json?.quoteResponse?.result?.[0]) {
-        const q = json.quoteResponse.result[0];
-        return {
-            price: q.regularMarketPrice,
-            previousClose: q.regularMarketPreviousClose,
-            change: q.regularMarketChange,
-            changePct: q.regularMarketChangePercent,
-            currency: q.currency || 'USD',
-            marketState: q.marketState,
-            name: q.shortName || q.longName || ticker,
-        };
+    let json = await yFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1m&range=1d&includePrePost=true`);
+    let res = json?.chart?.result?.[0];
+
+    if (!res) {
+        json = await yFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`);
+        res = json?.chart?.result?.[0];
     }
-    json = await yFetch(quoteURL(ticker));
-    if (json?.quoteSummary?.result?.[0]?.price) {
-        const p = json.quoteSummary.result[0].price;
-        return {
-            price: p.regularMarketPrice?.raw,
-            previousClose: p.regularMarketPreviousClose?.raw,
-            change: p.regularMarketChange?.raw,
-            changePct: p.regularMarketChangePercent?.raw ? p.regularMarketChangePercent.raw * 100 : null,
-            currency: p.currency || 'USD',
-            marketState: p.marketState,
-            name: p.shortName || p.longName || ticker,
-        };
+    if (!res || !res.meta) return null;
+
+    const meta = res.meta;
+    const closes = res.indicators?.quote?.[0]?.close;
+    let lastBarClose = null;
+    if (Array.isArray(closes)) {
+        for (let i = closes.length - 1; i >= 0; i--) {
+            if (closes[i] != null) { lastBarClose = closes[i]; break; }
+        }
     }
-    // Dernier recours : prix via l'API graphique (plus fiable pour les titres canadiens)
-    const ch = await yFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=5d`);
-    const meta = ch?.chart?.result?.[0]?.meta;
-    if (meta && meta.regularMarketPrice != null) {
-        const prev = meta.previousClose || meta.chartPreviousClose;
-        return {
-            price: meta.regularMarketPrice,
-            previousClose: prev,
-            change: prev != null ? meta.regularMarketPrice - prev : null,
-            changePct: prev ? ((meta.regularMarketPrice - prev) / prev) * 100 : null,
-            currency: meta.currency || 'USD',
-            marketState: '',
-            name: meta.shortName || meta.longName || ticker,
-        };
-    }
-    return null;
+
+    const price = meta.regularMarketPrice ?? lastBarClose;
+    if (price == null) return null;
+
+    const prev = meta.previousClose ?? meta.chartPreviousClose ?? null;
+    const change = prev != null ? price - prev : null;
+    const changePct = (prev != null && prev !== 0) ? (change / prev) * 100 : null;
+
+    return {
+        price,
+        previousClose: prev,
+        change,
+        changePct,
+        currency: meta.currency || (isCanadian(ticker) ? 'CAD' : 'USD'),
+        marketTime: meta.regularMarketTime || null,
+        exchangeTimezoneName: meta.exchangeTimezoneName || null,
+        name: meta.shortName || meta.longName || NAME_OF[ticker] || ticker,
+    };
 }
 
 async function searchYahoo(query) {
@@ -658,7 +730,10 @@ function generateDemo(ticker, n) {
 // ═══════════════════════════════════════════
 // MATH UTILITIES
 // ═══════════════════════════════════════════
-function rd(n){return Math.round(n*100)/100;}
+function rd(n){
+    const f = Math.abs(n) < 10 ? 10000 : 100;
+    return Math.round(n * f) / f;
+}
 
 function calcSMA(c,p){
     const r=[];
@@ -681,24 +756,28 @@ function calcRSI(c,p){
     }
     let ag=g/p, al=l/p;
     let rsi=al===0?100:100-100/(1+ag/al);
-    r.push({time:c[p].time,value:rd(rsi)});
+    r.push({time:c[p].time,value:Math.round(rsi*100)/100});
     for(let i=p+1;i<c.length;i++){
         const ch=c[i].close-c[i-1].close;
         ag=(ag*(p-1)+(ch>=0?ch:0))/p;
         al=(al*(p-1)+(ch<0?Math.abs(ch):0))/p;
         rsi=al===0?100:100-100/(1+ag/al);
-        r.push({time:c[i].time,value:rd(rsi)});
+        r.push({time:c[i].time,value:Math.round(rsi*100)/100});
     }
     return r;
 }
 
-function fmt(n){return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmt(n){
+    if (n == null || Number.isNaN(n)) return '–';
+    const d = Math.abs(n) < 10 ? 4 : 2;
+    return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
 function fmtVol(v){if(v>=1e9)return(v/1e9).toFixed(2)+'B';if(v>=1e6)return(v/1e6).toFixed(2)+'M';if(v>=1e3)return(v/1e3).toFixed(1)+'K';return v.toString();}
 
 // ═══════════════════════════════════════════
 // PRICE DISPLAY UPDATE
 // ═══════════════════════════════════════════
-function updatePriceDisplay(price, prevCl, currency, name) {
+function updatePriceDisplay(price, prevCl, currency) {
     if (price == null) return;
     const el = document.getElementById('live-price');
     const chgEl = document.getElementById('price-change');
@@ -720,15 +799,35 @@ function updatePriceDisplay(price, prevCl, currency, name) {
         pctEl.textContent = '(' + (up ? '+' : '') + pct.toFixed(2) + '%)';
         pctEl.className = 'price-change-pct ' + (up ? 'up' : 'down');
     } else {
-        chgEl.textContent = '';
+        chgEl.textContent = '–';
+        chgEl.className = 'price-change';
         pctEl.textContent = '';
+        pctEl.className = 'price-change-pct';
         el.className = 'live-price';
     }
     curEl.textContent = currency || '';
 }
 
+function setLiveDotState(state) {
+    const dot = document.getElementById('live-dot');
+    dot.style.display = 'inline-block';
+    if (state === 'live') {
+        dot.style.background = '#26a69a';
+        dot.style.animation = 'pulse 2s infinite';
+        dot.title = 'Temps réel actif';
+    } else if (state === 'warn') {
+        dot.style.background = '#ff9800';
+        dot.style.animation = 'none';
+        dot.title = 'Dernière actualisation échouée — nouvel essai en cours';
+    } else {
+        dot.style.background = '#ef5350';
+        dot.style.animation = 'none';
+        dot.title = 'Mode démo (données simulées)';
+    }
+}
+
 // ═══════════════════════════════════════════
-// CHART CREATION
+// CHART CREATION & UPDATE
 // ═══════════════════════════════════════════
 function dims() {
     const w=window.innerWidth, h=window.innerHeight;
@@ -754,14 +853,64 @@ function cOpts(height, opts={}) {
 function destroyCharts(){
     [priceChart,volumeChart,rsiChart].forEach(c=>{if(c)c.remove();});
     priceChart=volumeChart=rsiChart=null;
+    rsiLines=[];
     ['price-panel','volume-panel','rsi-panel'].forEach(id=>document.getElementById(id).innerHTML='');
+}
+
+function updInfoBar(time) {
+    const t = time || (rawCandles.length ? rawCandles[rawCandles.length - 1].time : null);
+    const bar = t != null ? cMap[t] : null;
+    if (!bar) return;
+    const up = bar.close >= bar.open, cls = up ? 'up' : 'down';
+    document.getElementById('v-o').textContent = fmt(bar.open); document.getElementById('v-o').className = 'val ' + cls;
+    document.getElementById('v-h').textContent = fmt(bar.high); document.getElementById('v-h').className = 'val ' + cls;
+    document.getElementById('v-l').textContent = fmt(bar.low);  document.getElementById('v-l').className = 'val ' + cls;
+    document.getElementById('v-c').textContent = fmt(bar.close); document.getElementById('v-c').className = 'val ' + cls;
+    document.getElementById('v-vol').textContent = fmtVol(bar.volume);
+    const rv = rMap[t];
+    if (rv !== undefined) {
+        document.getElementById('v-rsi').textContent = rv.toFixed(2);
+        document.getElementById('v-rsi').className = 'val' + (rv >= 70 ? ' down' : rv <= 30 ? ' up' : '');
+    } else {
+        document.getElementById('v-rsi').textContent = '–';
+        document.getElementById('v-rsi').className = 'val';
+    }
+}
+
+function setChartData(candles) {
+    const rsiData = calcRSI(candles, 14);
+    cMap = {}; candles.forEach(d => cMap[d.time] = d);
+    rMap = {}; rsiData.forEach(d => rMap[d.time] = d.value);
+
+    const lastC = candles[candles.length - 1]?.close ?? 100;
+    const pf = Math.abs(lastC) < 10
+        ? { type: 'price', precision: 4, minMove: 0.0001 }
+        : { type: 'price', precision: 2, minMove: 0.01 };
+
+    candleSeries.applyOptions({ priceFormat: pf });
+    candleSeries.setData(candles);
+    sma20S.setData(calcSMA(candles, 20));
+    sma50S.setData(calcSMA(candles, 50));
+    sma200S.setData(calcSMA(candles, 200));
+
+    volumeSeries.setData(candles.map(c => ({
+        time: c.time, value: c.volume,
+        color: c.close >= c.open ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)',
+    })));
+
+    rsiSeries.setData(rsiData);
+    if (rsiLines.length === 3 && rsiData.length) {
+        rsiLines[0].setData(rsiData.map(d => ({time: d.time, value: 70})));
+        rsiLines[1].setData(rsiData.map(d => ({time: d.time, value: 30})));
+        rsiLines[2].setData(rsiData.map(d => ({time: d.time, value: 50})));
+    }
+    updInfoBar(candles[candles.length - 1]?.time);
 }
 
 function createCharts(candles) {
     destroyCharts();
     const d=dims();
 
-    // PRICE CHART
     priceChart=LightweightCharts.createChart(document.getElementById('price-panel'),
         cOpts(d.priceH,{margins:{top:0.02,bottom:0.08}}));
     candleSeries=priceChart.addCandlestickSeries({
@@ -769,43 +918,29 @@ function createCharts(candles) {
         borderUpColor:'#26a69a',borderDownColor:'#ef5350',
         wickUpColor:'#26a69a',wickDownColor:'#ef5350',
     });
-    candleSeries.setData(candles);
 
     sma20S=priceChart.addLineSeries({color:'#26a69a',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
     sma50S=priceChart.addLineSeries({color:'#ff9800',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
     sma200S=priceChart.addLineSeries({color:'#ef5350',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-    sma20S.setData(calcSMA(candles,20));
-    sma50S.setData(calcSMA(candles,50));
-    sma200S.setData(calcSMA(candles,200));
 
-    // VOLUME CHART
     volumeChart=LightweightCharts.createChart(document.getElementById('volume-panel'),
         cOpts(d.volH,{margins:{top:0.1,bottom:0}}));
     volumeSeries=volumeChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'right'});
     volumeSeries.priceScale().applyOptions({scaleMargins:{top:0.1,bottom:0}});
-    volumeSeries.setData(candles.map(c=>({
-        time:c.time, value:c.volume,
-        color:c.close>=c.open?'rgba(38,166,154,0.5)':'rgba(239,83,80,0.5)',
-    })));
 
-    // RSI CHART
     rsiChart=LightweightCharts.createChart(document.getElementById('rsi-panel'),
         cOpts(d.rsiH,{bg:'#131520',showTime:true,timeVis:true,margins:{top:0.08,bottom:0.08}}));
-    const rsiData=calcRSI(candles,14);
     rsiSeries=rsiChart.addLineSeries({color:'#d1d4dc',lineWidth:1.5,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:true});
-    rsiSeries.setData(rsiData);
 
-    const mkLine=(chart,data,color,style)=>{
-        const s=chart.addLineSeries({color,lineWidth:1,lineStyle:style,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-        s.setData(data); return s;
-    };
-    if(rsiData.length){
-        mkLine(rsiChart,rsiData.map(d=>({time:d.time,value:70})),'#ef5350',LightweightCharts.LineStyle.Dashed);
-        mkLine(rsiChart,rsiData.map(d=>({time:d.time,value:30})),'#26a69a',LightweightCharts.LineStyle.Dashed);
-        mkLine(rsiChart,rsiData.map(d=>({time:d.time,value:50})),'#2a2e3e',LightweightCharts.LineStyle.Dotted);
-    }
+    const mkLine=(chart,color,style)=>chart.addLineSeries({color,lineWidth:1,lineStyle:style,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+    rsiLines = [
+        mkLine(rsiChart,'#ef5350',LightweightCharts.LineStyle.Dashed),
+        mkLine(rsiChart,'#26a69a',LightweightCharts.LineStyle.Dashed),
+        mkLine(rsiChart,'#2a2e3e',LightweightCharts.LineStyle.Dotted),
+    ];
 
-    // SYNC CHARTS
+    setChartData(candles);
+
     function syncAll(src,targets){
         src.timeScale().subscribeVisibleLogicalRangeChange(r=>{
             if(r) targets.forEach(t=>t.timeScale().setVisibleLogicalRange(r));
@@ -815,27 +950,7 @@ function createCharts(candles) {
     syncAll(volumeChart,[priceChart,rsiChart]);
     syncAll(rsiChart,[priceChart,volumeChart]);
 
-    // CROSSHAIR INFO BAR UPDATE
-    const cMap={};candles.forEach(d=>cMap[d.time]=d);
-    const rMap={};rsiData.forEach(d=>rMap[d.time]=d.value);
-
-    function updBar(param){
-        let t=param.time; if(!t) t=candles[candles.length-1].time;
-        const bar=cMap[t]; if(!bar) return;
-        const up=bar.close>=bar.open, cls=up?'up':'down';
-        document.getElementById('v-o').textContent=fmt(bar.open); document.getElementById('v-o').className='val '+cls;
-        document.getElementById('v-h').textContent=fmt(bar.high); document.getElementById('v-h').className='val '+cls;
-        document.getElementById('v-l').textContent=fmt(bar.low);  document.getElementById('v-l').className='val '+cls;
-        document.getElementById('v-c').textContent=fmt(bar.close); document.getElementById('v-c').className='val '+cls;
-        document.getElementById('v-vol').textContent=fmtVol(bar.volume);
-        const rv=rMap[t];
-        if(rv!==undefined){
-            document.getElementById('v-rsi').textContent=rv.toFixed(2);
-            document.getElementById('v-rsi').className='val'+(rv>=70?' down':rv<=30?' up':'');
-        }
-    }
-    priceChart.subscribeCrosshairMove(updBar);
-    updBar({time:candles[candles.length-1].time});
+    priceChart.subscribeCrosshairMove(param => updInfoBar(param?.time));
 
     priceChart.timeScale().fitContent();
     volumeChart.timeScale().fitContent();
@@ -852,54 +967,136 @@ function showStatus(msg,err){
 }
 function hideStatus(){document.getElementById('status-overlay').classList.remove('show');}
 
-function updateTimestamp(){
-    const now=new Date();
-    document.getElementById('update-label').textContent='Dernière mise à jour : '+now.toLocaleTimeString('fr-CA');
+function updateTimestamp(marketTime, failed = false){
+    const now = new Date().toLocaleTimeString('fr-CA');
+    const label = document.getElementById('update-label');
+    if (isDemoMode) {
+        label.textContent = '⚠️ Mode démo (données simulées — API Yahoo/proxy inaccessible)';
+        return;
+    }
+    if (failed) {
+        label.textContent = '⚠️ Échec actualisation à ' + now + ' — nouvel essai dans 15 s';
+        return;
+    }
+    let txt = 'Dernière mise à jour : ' + now;
+    if (marketTime) {
+        txt += ' · Cours marché : ' + new Date(marketTime * 1000).toLocaleTimeString('fr-CA');
+    }
+    label.textContent = txt;
 }
 
-function startCountdown(){
-    countdownVal=15;
-    if(countdownTimer) clearInterval(countdownTimer);
-    document.getElementById('countdown-label').textContent='Prochain refresh : 15s';
-    countdownTimer=setInterval(()=>{
+function stopAutoRefresh() {
+    if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+}
+
+function startAutoRefresh() {
+    stopAutoRefresh();
+    if (isDemoMode) {
+        document.getElementById('countdown-label').textContent = 'Mode démo';
+        return;
+    }
+    countdownVal = 15;
+    refreshTick = 0;
+    document.getElementById('countdown-label').textContent = 'Prochain refresh : 15s';
+
+    loopTimer = setInterval(async () => {
+        if (isRefreshing) return;
         countdownVal--;
-        if(countdownVal<=0) countdownVal=15;
-        document.getElementById('countdown-label').textContent='Prochain refresh : '+countdownVal+'s';
-    },1000);
+        if (countdownVal > 0) {
+            document.getElementById('countdown-label').textContent = 'Prochain refresh : ' + countdownVal + 's';
+            return;
+        }
+        document.getElementById('countdown-label').textContent = 'Actualisation…';
+        refreshTick++;
+        if (refreshTick % 4 === 0) {
+            await fullRefresh();
+        } else {
+            await refreshPrice();
+        }
+        countdownVal = 15;
+        document.getElementById('countdown-label').textContent = 'Prochain refresh : 15s';
+    }, 1000);
+}
+
+function applyLivePriceToLastCandle(price, marketTime, tz) {
+    if (!candleSeries || !rawCandles.length || price == null) return;
+    const lastBar = rawCandles[rawCandles.length - 1];
+    const rPrice = rd(price);
+
+    let canUpdate = false;
+    if (currentTimeframe === 'D' && marketTime) {
+        canUpdate = (lastBar.time === formatDateInTz(marketTime, tz || currentMeta.exchangeTimezoneName));
+    } else if (['5','15','60'].includes(currentTimeframe) && marketTime && typeof lastBar.time === 'number') {
+        const ivSec = Number(currentTimeframe) * 60;
+        canUpdate = (marketTime >= lastBar.time && marketTime < lastBar.time + ivSec);
+    }
+
+    if (canUpdate) {
+        const updated = {
+            ...lastBar,
+            close: rPrice,
+            high: Math.max(lastBar.high, rPrice),
+            low: Math.min(lastBar.low, rPrice),
+        };
+        rawCandles[rawCandles.length - 1] = updated;
+        cMap[updated.time] = updated;
+        candleSeries.update(updated);
+        updInfoBar(updated.time);
+    }
 }
 
 async function refreshPrice(){
-    if(!currentTicker) return;
-    const quote = await fetchRealtimePrice(currentTicker);
-    if(quote && quote.price != null){
-        updatePriceDisplay(quote.price, quote.previousClose, quote.currency, quote.name);
-        prevClose = quote.previousClose;
-        // Flash effect
-        const el = document.getElementById('live-price');
-        const flashColor = quote.price >= (prevClose||0) ? '#26a69a' : '#ef5350';
-        el.style.transition = 'none';
-        el.style.textShadow = '0 0 12px ' + flashColor;
-        setTimeout(()=>{el.style.transition='text-shadow 1s';el.style.textShadow='none';},100);
+    if (!currentTicker || isDemoMode || isRefreshing) return false;
+    isRefreshing = true;
+    const target = currentTicker;
+    try {
+        const quote = await fetchRealtimePrice(target);
+        if (target !== currentTicker) return false;
+
+        if (quote && quote.price != null) {
+            prevClose = quote.previousClose ?? prevClose;
+            updatePriceDisplay(quote.price, prevClose, quote.currency);
+            applyLivePriceToLastCandle(quote.price, quote.marketTime, quote.exchangeTimezoneName);
+            setLiveDotState('live');
+
+            const el = document.getElementById('live-price');
+            const flashColor = (prevClose == null || quote.price >= prevClose) ? '#26a69a' : '#ef5350';
+            el.style.transition = 'none';
+            el.style.textShadow = '0 0 12px ' + flashColor;
+            setTimeout(() => { el.style.transition = 'text-shadow 1s'; el.style.textShadow = 'none'; }, 100);
+
+            updateTimestamp(quote.marketTime, false);
+            return true;
+        } else {
+            setLiveDotState('warn');
+            updateTimestamp(null, true);
+            return false;
+        }
+    } finally {
+        isRefreshing = false;
     }
-    updateTimestamp();
 }
 
 async function fullRefresh(){
-    if(!currentTicker) return;
-    const data = await fetchChart(currentTicker, currentTimeframe);
-    if(data && data.candles.length > 5){
+    if (!currentTicker || isDemoMode) return;
+    const target = currentTicker;
+    const data = await fetchChart(target, currentTimeframe);
+    if (target !== currentTicker) return;
+
+    if (data && data.candles.length > 5) {
         rawCandles = data.candles;
-        createCharts(rawCandles);
-        updatePriceDisplay(
-            data.regularMarketPrice || data.candles[data.candles.length-1].close,
-            data.previousClose || (data.candles.length>1 ? data.candles[data.candles.length-2].close : null),
-            data.currency, data.name
-        );
+        currentMeta = data;
+        if (priceChart && candleSeries) {
+            setChartData(rawCandles);
+        } else {
+            createCharts(rawCandles);
+        }
+        if (data.previousClose != null) prevClose = data.previousClose;
+        updatePriceDisplay(data.regularMarketPrice, prevClose, data.currency);
     }
     await refreshPrice();
 }
 
-// Synchronise le menu déroulant avec le titre affiché
 function syncSelect(sym){
     const sel = document.getElementById('market-select');
     const exists = [...sel.options].some(o => o.value === sym);
@@ -910,26 +1107,27 @@ async function loadTicker(rawTicker, tf) {
     let ticker = normalizeTicker(rawTicker);
     if(!ticker) return;
     currentTimeframe = tf || currentTimeframe;
+    const seq = ++loadSeq;
 
-    if(refreshTimer) clearInterval(refreshTimer);
-    if(countdownTimer) clearInterval(countdownTimer);
-
+    stopAutoRefresh();
     showStatus('Chargement de '+ticker+'…');
 
-    // Essai du ticker tel quel, puis variantes canadiennes (.TO, .V, .CN)
     let data = null;
     for (const cand of candidateTickers(ticker)) {
+        if (seq !== loadSeq) return;
         if (cand !== ticker) showStatus('Essai de '+cand+' (bourse canadienne)…');
         const d = await fetchChart(cand, currentTimeframe);
         if (d && d.candles.length >= 5) { data = d; ticker = cand; break; }
     }
+    if (seq !== loadSeq) return;
 
-    let isDemo = false;
-    if(!data){
-        showStatus('API Yahoo indisponible – données de démonstration','CORS bloqué ou ticker invalide. Pour une action canadienne, utilisez le suffixe .TO (ex. RY.TO).');
-        await new Promise(r=>setTimeout(r,900));
-        data = generateDemo(ticker,500);
-        isDemo = true;
+    isDemoMode = false;
+    if (!data) {
+        showStatus('API Yahoo indisponible – données de démonstration','Proxys bloqués ou ticker invalide. Pour une action canadienne, utilisez le suffixe .TO (ex. RY.TO).');
+        await new Promise(r => setTimeout(r, 900));
+        if (seq !== loadSeq) return;
+        data = generateDemo(ticker, 500);
+        isDemoMode = true;
     }
 
     currentTicker = ticker;
@@ -940,39 +1138,32 @@ async function loadTicker(rawTicker, tf) {
     syncSelect(ticker);
 
     document.getElementById('sym-label').textContent = data.symbol;
-    document.getElementById('live-dot').style.display = 'inline-block';
     document.title = data.symbol + ' | Trading Dashboard';
 
-    const lastCandle = rawCandles[rawCandles.length-1];
-    const prevCl = data.previousClose || (rawCandles.length>1 ? rawCandles[rawCandles.length-2].close : null);
-    prevClose = prevCl;
+    const lastCandle = rawCandles[rawCandles.length - 1];
+    prevClose = data.previousClose ?? (currentTimeframe === 'D' && rawCandles.length > 1 ? rawCandles[rawCandles.length - 2].close : null);
 
-    updatePriceDisplay(
-        data.regularMarketPrice || lastCandle.close,
-        prevCl, data.currency, data.name
-    );
-
+    updatePriceDisplay(data.regularMarketPrice ?? lastCandle.close, prevClose, data.currency);
     createCharts(rawCandles);
     hideStatus();
     highlightWL(ticker);
-    updateTimestamp();
 
-    if(!isDemo){
+    if (isDemoMode) {
+        setLiveDotState('demo');
+        updateTimestamp(null, false);
+    } else {
+        setLiveDotState('live');
+        updateTimestamp(data.regularMarketTime, false);
         await refreshPrice();
+        if (seq !== loadSeq) return;
     }
 
-    // Auto-refresh: price every 15s, full chart every 60s
-    let tick=0;
-    startCountdown();
-    refreshTimer = setInterval(async()=>{
-        tick++;
-        if(tick%4===0){
-            await fullRefresh();
-        } else {
-            await refreshPrice();
-        }
-        countdownVal=15;
-    },15000);
+    startAutoRefresh();
+
+    if (!wlInitialized) {
+        wlInitialized = true;
+        updateWLPrices();
+    }
 }
 
 // ═══════════════════════════════════════════
@@ -1010,10 +1201,8 @@ inputEl.addEventListener('input',()=>{
     const q=inputEl.value.trim();
     if(q.length<1){sugEl.classList.remove('show');return;}
     searchTO=setTimeout(async()=>{
-        // Retire un éventuel préfixe "TSX:" pour la recherche
         const query = q.replace(/^(TSX|TSXV|CVE|CSE|NEO|NYSE|NASDAQ):/i,'');
         let res=await searchYahoo(query);
-        // Les titres canadiens d'abord
         res.sort((a,b)=>(isCanadian(b.symbol)?1:0)-(isCanadian(a.symbol)?1:0));
         if(!res.length){sugEl.classList.remove('show');return;}
         sugEl.innerHTML=res.map(r=>
@@ -1059,8 +1248,13 @@ document.querySelectorAll('.tf-btn').forEach(btn=>{
 
 // Manual refresh
 document.getElementById('refresh-btn').addEventListener('click',async()=>{
-    if(currentTicker) await fullRefresh();
-    updateTimestamp();
+    if (!currentTicker) return;
+    if (isDemoMode) {
+        await loadTicker(currentTicker, currentTimeframe);
+    } else {
+        await fullRefresh();
+        countdownVal = 15;
+    }
 });
 
 // ═══════════════════════════════════════════
@@ -1094,28 +1288,35 @@ function renderWL(){
             loadTicker(it.dataset.sym);
         });
     });
-
-    updateWLPrices();
 }
 
 async function updateWLPrices(){
-    // Requêtes par lots de 4 pour ne pas surcharger les proxys
-    for (let i = 0; i < WL_SYMS.length; i += 4) {
-        const batch = WL_SYMS.slice(i, i + 4);
-        await Promise.all(batch.map(async sym => {
-            const q = await fetchRealtimePrice(sym);
-            const id = safeIdOf(sym);
-            const pEl = document.getElementById('wl-p-'+id);
-            const cEl = document.getElementById('wl-c-'+id);
-            if(q && q.price != null && pEl){
-                pEl.textContent = fmt(q.price);
-                if(q.change != null){
-                    const up = q.change >= 0;
-                    cEl.textContent = (up?'+':'')+fmt(q.change);
-                    cEl.className = 'wl-chg '+(up?'up':'down');
+    if (wlUpdating) return;
+    wlUpdating = true;
+    try {
+        // Petits lots de 2 avec pause pour éviter de saturer les proxys CORS
+        for (let i = 0; i < WL_SYMS.length; i += 2) {
+            const batch = WL_SYMS.slice(i, i + 2);
+            await Promise.all(batch.map(async sym => {
+                const q = await fetchRealtimePrice(sym);
+                const id = safeIdOf(sym);
+                const pEl = document.getElementById('wl-p-'+id);
+                const cEl = document.getElementById('wl-c-'+id);
+                if (q && q.price != null && pEl) {
+                    pEl.textContent = fmt(q.price);
+                    if (q.change != null) {
+                        const up = q.change >= 0;
+                        cEl.textContent = (up ? '+' : '') + fmt(q.change);
+                        cEl.className = 'wl-chg ' + (up ? 'up' : 'down');
+                    }
                 }
+            }));
+            if (i + 2 < WL_SYMS.length) {
+                await new Promise(r => setTimeout(r, 350));
             }
-        }));
+        }
+    } finally {
+        wlUpdating = false;
     }
 }
 
@@ -1126,7 +1327,9 @@ function highlightWL(sym){
 }
 
 document.getElementById('wl-toggle').addEventListener('click',()=>{
-    document.getElementById('watchlist').classList.toggle('open');
+    const wl = document.getElementById('watchlist');
+    wl.classList.toggle('open');
+    if (wl.classList.contains('open')) updateWLPrices();
 });
 document.getElementById('wl-close').addEventListener('click',()=>{
     document.getElementById('watchlist').classList.remove('open');
