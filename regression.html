@@ -3,2175 +3,755 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Droite de Régression Linéaire — Canal Achat &amp; Vente (12 mois)</title>
+  <title>Droite de Régression — Analyse Boursière</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
-    /* =========================================================================
-       VARIABLES & DESIGN MODERNE ÉPURÉ (THÈME FONCÉ — 100 % AUTONOME)
-       ========================================================================= */
     :root {
-      color-scheme: dark;
-      --bg-page: #0b1120;
-      --bg-card: #111a2e;
-      --bg-subtle: #162036;
-      --bg-dark-cell: #0b1120;
-      --border: #243049;
-      --border-strong: #33425e;
-      --text-main: #e5e9f2;
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-input: #0b1220;
+      --border: #334155;
+      --text-main: #f1f5f9;
       --text-muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --sell-red: #f87171;
-      --sell-bg: rgba(239, 68, 68, 0.14);
-      --center-yellow-dark: #facc15;
-      --center-yellow-bg: rgba(234, 179, 8, 0.12);
-      --buy-green: #4ade80;
-      --buy-bg: rgba(34, 197, 94, 0.14);
-      --radius-lg: 14px;
-      --radius-md: 9px;
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      --accent: #38bdf8;
+      --c-plus2: #ef4444;
+      --c-plus1: #f97316;
+      --c-reg0: #e2e8f0;
+      --c-minus1: #3b82f6;
+      --c-minus2: #22c55e;
+      --c-mean: #fef08a;
+      --c-price: #38bdf8;
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-page);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
       color: var(--text-main);
-      line-height: 1.45;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      padding: 16px;
     }
-
-    .container {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 16px 14px 42px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 20px; margin-bottom: 16px; gap: 16px; flex-wrap: wrap;
     }
-
-    @media (min-width: 768px) {
-      .container {
-        padding: 22px 24px 52px;
-        gap: 18px;
-      }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .home-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; background: #0b1220; border: 1px solid var(--border);
+      border-radius: 10px; color: var(--accent); text-decoration: none;
+      transition: all 0.2s ease; flex-shrink: 0;
     }
+    .home-btn:hover { background: var(--accent); color: #0f172a; border-color: var(--accent); transform: translateY(-1px); }
+    .home-btn svg { width: 24px; height: 24px; fill: currentColor; }
+    .title-group h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.2px; }
+    .title-group p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
 
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 16px 18px;
-      box-shadow: var(--shadow);
+    .controls-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
     }
-
-    /* En-tête & Barre d'outils */
-    .header-top {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .control-item { display: flex; flex-direction: column; gap: 6px; }
+    .control-item label {
+      font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.4px;
     }
-
-    @media (min-width: 1024px) {
-      .header-top {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
+    select, input[type="date"], input[type="text"], button {
+      background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 0.92rem; outline: none; transition: border-color 0.2s;
     }
-
-    .badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #1b2a4a;
-      color: #93c5fd;
-      border: 1px solid #2b3f6b;
-      padding: 3px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .badge.live {
-      background: rgba(34, 197, 94, 0.15);
-      color: #4ade80;
-      border-color: rgba(34, 197, 94, 0.4);
-    }
-
-    .badge.offline {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-
-    .dot-pulse {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      display: inline-block;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    @media (min-width: 768px) {
-      h1 {
-        font-size: 23px;
-      }
-    }
-
-    .subtitle {
-      margin: 3px 0 0;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    button {
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      border-radius: var(--radius-md);
-      padding: 8px 14px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: background-color 0.15s ease, transform 0.08s ease, border-color 0.15s ease;
-    }
-
-    button:active {
-      transform: scale(0.99);
-    }
-
+    select:focus, input:focus { border-color: var(--accent); }
     .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
+      background: var(--accent); color: #0f172a; font-weight: 700; border: none;
+      cursor: pointer; align-self: flex-end; width: 100%;
     }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
+    .btn-primary:hover { filter: brightness(1.1); }
     .btn-secondary {
-      background: #1b2740;
-      color: var(--text-main);
-      border-color: var(--border-strong);
+      background: #1e293b; color: var(--text-main); border: 1px solid var(--border);
+      cursor: pointer; font-size: 0.82rem; padding: 7px 12px;
     }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
 
-    .btn-secondary:hover {
-      background: #25334f;
+    .main-grid { display: grid; grid-template-columns: 1fr 360px; gap: 16px; }
+    @media (max-width: 1050px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .chart-card, .stats-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
     }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .ticker-badge { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .ticker-code { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+    .ticker-name { font-size: 0.95rem; color: var(--text-muted); }
+    .chart-wrapper { position: relative; height: 520px; width: 100%; }
+    .legend-note { margin-top: 10px; font-size: 0.82rem; color: var(--c-mean); display: flex; align-items: center; gap: 8px; }
+    .legend-line-sample { display: inline-block; width: 24px; height: 0; border-top: 2px dashed var(--c-mean); }
 
-    .btn-chip {
-      padding: 4px 10px;
-      font-size: 12px;
-      border-radius: 999px;
-      background: var(--bg-subtle);
-      color: #cbd5e1;
-      border: 1px solid var(--border-strong);
-    }
+    .stats-card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .stats-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .stats-table tr { border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
+    .stats-table td { padding: 8px 4px; }
+    .stats-table td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .row-highlight { background: rgba(56, 189, 248, 0.1); }
+    .c-plus2 { color: var(--c-plus2); }
+    .c-plus1 { color: var(--c-plus1); }
+    .c-reg0 { color: var(--c-reg0); }
+    .c-minus1 { color: var(--c-minus1); }
+    .c-minus2 { color: var(--c-minus2); }
+    .c-price { color: var(--c-price); font-size: 1.05rem; }
 
-    .btn-chip:hover,
-    .btn-chip.active {
-      background: #1b2a4a;
-      color: #93c5fd;
-      border-color: var(--accent);
-    }
+    .signal-box { margin-top: 16px; padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: #0b1220; }
+    .signal-title { font-weight: 800; font-size: 1rem; margin-bottom: 6px; }
+    .signal-desc { font-size: 0.85rem; line-height: 1.45; color: var(--text-muted); }
+    .signal-buy { border-color: var(--c-minus2); background: rgba(34, 197, 94, 0.12); }
+    .signal-buy .signal-title { color: var(--c-minus2); }
+    .signal-sell { border-color: var(--c-plus2); background: rgba(239, 68, 68, 0.12); }
+    .signal-sell .signal-title { color: var(--c-plus2); }
+    .signal-neutral { border-color: var(--c-plus1); background: rgba(249, 115, 22, 0.12); }
+    .signal-neutral .signal-title { color: var(--c-plus1); }
 
-    /* Onglets style Google Sheets */
-    .sheet-tabs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .tab-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 15px;
-      border-radius: 10px;
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .tab-btn.active {
-      background: var(--bg-card);
-      color: #60a5fa;
-      border-color: var(--accent);
-      box-shadow: 0 1px 2px rgba(26, 115, 232, 0.14);
-    }
-
-    .tab-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
-    /* Bandeau d'état */
     .banner {
-      display: none;
-      padding: 10px 15px;
-      border-radius: var(--radius-md);
-      font-size: 13px;
-      font-weight: 500;
-      border: 1px solid transparent;
+      padding: 10px 15px; border-radius: 9px; font-size: 0.85rem; font-weight: 500;
+      margin-bottom: 12px; border: 1px solid transparent;
     }
+    .banner.info { background: rgba(59,130,246,.12); color: #93c5fd; border-color: rgba(59,130,246,.4); }
+    .banner.success { background: rgba(34,197,94,.12); color: #86efac; border-color: rgba(34,197,94,.4); }
+    .banner.warning { background: rgba(245,158,11,.12); color: #fcd34d; border-color: rgba(245,158,11,.4); }
+    .banner.error { background: rgba(239,68,68,.12); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    .points-count { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; text-align: right; }
 
-    .banner.show {
-      display: block;
+    .csv-panel {
+      display: none; margin-top: 12px; padding: 12px; background: #0b1220;
+      border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 14px;
     }
-
-    .banner.info {
-      background: rgba(59, 130, 246, 0.12);
-      color: #93c5fd;
-      border-color: rgba(59, 130, 246, 0.4);
-    }
-
-    .banner.success {
-      background: rgba(34, 197, 94, 0.12);
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.4);
-    }
-
-    .banner.warning {
-      background: rgba(245, 158, 11, 0.12);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-
-    /* Barre de contrôle du titre */
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(1, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    @media (min-width: 640px) {
-      .controls-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (min-width: 1100px) {
-      .controls-grid {
-        grid-template-columns: 1.3fr 1.6fr 1fr 1.1fr 1fr 1fr auto;
-        align-items: end;
-      }
-    }
-
-    .field label {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-strong);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-      background: #0f172a;
-    }
-
-    .field input:disabled,
-    .field input[readonly] {
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-    }
-
-    .field input:disabled {
-      cursor: not-allowed;
-    }
-
-    .field input[readonly] {
-      cursor: default;
-    }
-
-    .field input:focus,
-    .field select:focus {
-      outline: 2px solid rgba(59, 130, 246, 0.3);
-      border-color: var(--accent);
-    }
-
-    .quick-tickers {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    /* Disposition principale MP Graphique */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    @media (min-width: 1180px) {
-      .workspace-grid {
-        grid-template-columns: minmax(0, 1fr) 330px;
-        align-items: start;
-      }
-    }
-
-    /* Graphique Canvas */
-    .chart-header {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    @media (min-width: 768px) {
-      .chart-header {
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: space-between;
-      }
-    }
-
-    .chart-title {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .chart-desc {
-      margin: 3px 0 0;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .legend-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .legend-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-strong);
-      color: var(--text-main);
-    }
-
-    .legend-btn.hidden-series {
-      opacity: 0.4;
-      text-decoration: line-through;
-    }
-
-    .swatch {
-      width: 13px;
-      height: 3px;
-      border-radius: 2px;
-      display: inline-block;
-    }
-
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      height: 450px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: #0f172a;
-      overflow: hidden;
-    }
-
-    @media (min-width: 768px) {
-      .canvas-wrap {
-        height: 540px;
-      }
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: crosshair;
-    }
-
-    .tooltip {
-      position: absolute;
-      pointer-events: none;
-      display: none;
-      z-index: 25;
-      min-width: 215px;
-      background: rgba(15, 23, 42, 0.96);
-      color: #f8fafc;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.45);
-    }
-
-    .tooltip-date {
-      font-weight: 700;
-      margin-bottom: 6px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-    }
-
-    .tooltip-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 3px 0;
-    }
-
-    .tooltip-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-      margin-right: 6px;
-    }
-
-    /* Tableau latéral fidèle aux cellules L1:M17 de MP Graphique */
-    .sheets-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .sheets-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    .sheets-table td {
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-    }
-
-    .sheets-table td.lbl {
-      background: var(--bg-dark-cell);
-      color: var(--text-main);
-      font-weight: 700;
-      width: 48%;
-      font-size: 12px;
-    }
-
-    .sheets-table td.val {
-      background: var(--bg-card);
-      color: var(--text-main);
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .sheets-table td.val.sell {
-      background: var(--sell-bg);
-      color: var(--sell-red);
-    }
-
-    .sheets-table td.val.orange {
-      color: #fbbf24;
-    }
-
-    .sheets-table td.val.yellow {
-      background: var(--center-yellow-bg);
-      color: var(--center-yellow-dark);
-    }
-
-    .sheets-table td.val.blue {
-      color: #38bdf8;
-    }
-
-    .sheets-table td.val.buy {
-      background: var(--buy-bg);
-      color: var(--buy-green);
-    }
-
-    .signal-box {
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      font-size: 12px;
-    }
-
-    .signal-box strong {
-      display: block;
-      font-size: 13px;
-      margin-bottom: 2px;
-    }
-
-    /* Section optionnelle Google Sheets URL */
-    details.sync-details {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px 14px;
-      background: var(--bg-subtle);
-      font-size: 13px;
-    }
-
-    details.sync-details summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: #cbd5e1;
-    }
-
-    .sync-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    @media (min-width: 768px) {
-      .sync-row {
-        flex-direction: row;
-      }
-    }
-
-    .sync-row input {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-strong);
-      font-size: 13px;
-      background: #0f172a;
-      color: var(--text-main);
-    }
-
-    /* Tableau 8 colonnes (Données & Formules) */
-    .table-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #1b2740;
-      color: #cbd5e1;
-    }
-
-    .table-scroll {
-      max-height: 520px;
-      overflow: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-    }
-
-    table.data-grid {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-
-    table.data-grid thead th {
-      position: sticky;
-      top: 0;
-      background: var(--bg-subtle);
-      color: #cbd5e1;
-      font-weight: 700;
-      padding: 9px 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border-strong);
-      z-index: 5;
-      white-space: nowrap;
-    }
-
-    table.data-grid thead th.num,
-    table.data-grid tbody td.num {
-      text-align: right;
-    }
-
-    table.data-grid tbody td {
-      padding: 8px 12px;
-      border-bottom: 1px solid #1d2a45;
-      white-space: nowrap;
-    }
-
-    table.data-grid tbody tr:hover {
-      background: var(--bg-subtle);
-    }
-
-    .c-sell { color: var(--sell-red); font-weight: 700; }
-    .c-orange { color: #fbbf24; font-weight: 600; }
-    .c-yellow { color: var(--center-yellow-dark); font-weight: 700; }
-    .c-blue { color: #38bdf8; font-weight: 600; }
-    .c-buy { color: var(--buy-green); font-weight: 700; }
-
-    .hidden-view {
-      display: none !important;
+    .csv-panel textarea {
+      width: 100%; height: 100px; background: var(--bg-card); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px;
+      font-family: monospace; font-size: 0.8rem; margin: 8px 0;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- En-tête principal -->
-    <header class="card">
-      <div class="header-top">
-        <div>
-          <div class="badges-row">
-            <span class="badge">Régression 12 mois • V1</span>
-            <span id="sourceBadge" class="badge live"><span class="dot-pulse"></span><span id="sourceBadgeText">Synchronisation temps réel...</span></span>
-            <span id="periodBadge" class="badge">12 derniers mois</span>
-          </div>
-          <h1>Droite de Régression Linéaire — Canal Achat &amp; Vente</h1>
-          <p id="instrumentSubtitle" class="subtitle">
-            TSE:XEQT — iShares Core Equity ETF Portfolio • Mise à jour automatique sans fichier CSV
-          </p>
-        </div>
-        <div class="actions">
-          <button id="refreshNowBtn" type="button" class="btn-primary">Actualiser maintenant</button>
-          <button id="exportCsvBtn" type="button" class="btn-secondary">Exporter CSV (optionnel)</button>
+
+  <header>
+    <div class="header-left">
+      <a href="index.html" class="home-btn" title="Retour à l'accueil (index.html)" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      </a>
+      <div class="title-group">
+        <h1>MP Graphique — Droite de Régression Linéaire</h1>
+        <p>Canal d'écart-type (±1σ / ±2σ) • Suivi dynamique Actions &amp; ETF</p>
+      </div>
+    </div>
+    <div>
+      <button type="button" class="btn-secondary" id="toggleCsvBtn">Importer / Coller CSV Sheets</button>
+    </div>
+  </header>
+
+  <section class="controls-bar">
+    <div class="control-item">
+      <label for="tickerSelect">Code Action / ETF (Liste)</label>
+      <select id="tickerSelect">
+        <optgroup label="ETF — CAD (TSX)">
+          <option value="TSE:XEI" data-yahoo="XEI.TO" data-name="iShares S&P/TSX Composite High Div Idx ETF" data-curr="CAD" selected>TSE:XEI — iShares High Div</option>
+          <option value="TSE:XEQT" data-yahoo="XEQT.TO" data-name="iShares Core Equity ETF Portfolio" data-curr="CAD">TSE:XEQT — iShares Core Equity</option>
+          <option value="TSE:VFV" data-yahoo="VFV.TO" data-name="Vanguard S&P 500 Index ETF" data-curr="CAD">TSE:VFV — Vanguard S&P 500</option>
+          <option value="TSE:XIC" data-yahoo="XIC.TO" data-name="iShares Core S&P/TSX Capped Composite Index ETF" data-curr="CAD">TSE:XIC — iShares TSX Composite</option>
+          <option value="TSE:VDY" data-yahoo="VDY.TO" data-name="Vanguard FTSE Canadian High Dividend Yield Idx ETF" data-curr="CAD">TSE:VDY — Vanguard High Div</option>
+        </optgroup>
+        <optgroup label="ETF — USD (NYSE / NASDAQ)">
+          <option value="NYSEARCA:SPYM" data-yahoo="SPYM" data-name="State Street SPDR Portfolio S&P 500 ETF" data-curr="USD">NYSEARCA:SPYM — SPDR S&P 500</option>
+          <option value="NYSEARCA:VTI" data-yahoo="VTI" data-name="Vanguard Total Stock Market ETF" data-curr="USD">NYSEARCA:VTI — Vanguard Total Market</option>
+          <option value="NASDAQ:QQQM" data-yahoo="QQQM" data-name="Invesco NASDAQ 100 ETF" data-curr="USD">NASDAQ:QQQM — Invesco NASDAQ 100</option>
+          <option value="NYSEARCA:SCHD" data-yahoo="SCHD" data-name="Schwab US Dividend Equity ETF" data-curr="USD">NYSEARCA:SCHD — Schwab US Dividend</option>
+          <option value="NYSEARCA:VT" data-yahoo="VT" data-name="Vanguard Total World Stock ETF" data-curr="USD">NYSEARCA:VT — Vanguard Total World</option>
+        </optgroup>
+        <optgroup label="Actions — CAD (TSX)">
+          <option value="TSE:RY" data-yahoo="RY.TO" data-name="Royal Bank of Canada" data-curr="CAD">TSE:RY — Royal Bank of Canada</option>
+          <option value="TSE:DOL" data-yahoo="DOL.TO" data-name="Dollarama Inc" data-curr="CAD">TSE:DOL — Dollarama Inc</option>
+          <option value="TSE:POW" data-yahoo="POW.TO" data-name="Power Corporation of Canada" data-curr="CAD">TSE:POW — Power Corp</option>
+          <option value="TSE:ATD" data-yahoo="ATD.TO" data-name="Alimentation Couche-Tard Inc" data-curr="CAD">TSE:ATD — Couche-Tard</option>
+          <option value="TSE:TRI" data-yahoo="TRI.TO" data-name="Thomson Reuters Corp" data-curr="CAD">TSE:TRI — Thomson Reuters</option>
+        </optgroup>
+        <optgroup label="Actions — USD (NASDAQ)">
+          <option value="NASDAQ:PLTR" data-yahoo="PLTR" data-name="Palantir Technologies Inc" data-curr="USD">NASDAQ:PLTR — Palantir</option>
+          <option value="NASDAQ:MU" data-yahoo="MU" data-name="Micron Technology Inc" data-curr="USD">NASDAQ:MU — Micron Technology</option>
+          <option value="NASDAQ:MSFT" data-yahoo="MSFT" data-name="Microsoft Corp" data-curr="USD">NASDAQ:MSFT — Microsoft</option>
+          <option value="NASDAQ:AMZN" data-yahoo="AMZN" data-name="Amazon.com Inc" data-curr="USD">NASDAQ:AMZN — Amazon</option>
+          <option value="NASDAQ:GOOGL" data-yahoo="GOOGL" data-name="Alphabet Inc Class A" data-curr="USD">NASDAQ:GOOGL — Alphabet</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="control-item">
+      <label for="customTicker">Ou Symbole libre (auto)</label>
+      <input type="text" id="customTicker" placeholder="Ex: TSE:XEI ou ZST-L.TO" />
+    </div>
+
+    <div class="control-item">
+      <label for="startDate">Date Départ (−1 an)</label>
+      <input type="date" id="startDate" />
+    </div>
+
+    <div class="control-item">
+      <label for="endDate">Date Fin (aujourd'hui)</label>
+      <input type="date" id="endDate" />
+    </div>
+
+    <div class="control-item">
+      <label for="intervalSelect">Type</label>
+      <select id="intervalSelect">
+        <option value="1d" selected>Daily (252 j)</option>
+        <option value="1wk">Weekly (52 sem)</option>
+      </select>
+    </div>
+
+    <div class="control-item">
+      <label for="sigmaMode">Écart-type (σ)</label>
+      <select id="sigmaMode">
+        <option value="sheets" selected>Comme Sheets (STDEV du cours)</option>
+        <option value="resid">Résiduel de la droite</option>
+      </select>
+    </div>
+
+    <div class="control-item">
+      <label>&nbsp;</label>
+      <button type="button" class="btn-primary" id="refreshBtn">Actualiser le graphique</button>
+    </div>
+  </section>
+
+  <div id="csvPanel" class="csv-panel">
+    <p style="font-size:0.85rem; color:var(--text-muted);">
+      Collez ici les données de votre feuille <strong>Export_CSV_HTML</strong> (colonnes : <code>Index, Date, Cours, ...</code>), en CSV ou copiées directement depuis Sheets :
+    </p>
+    <textarea id="csvInput" placeholder="Index,Date,Cours,Vente (+2),Tendance +1,Regression (0),Tendance -1,Achat (-2)&#10;1,2025-12-03,32.12,..."></textarea>
+    <button type="button" class="btn-primary" style="width:auto;" id="loadCsvBtn">Charger ce CSV</button>
+  </div>
+
+  <div id="statusBanner" class="banner info">Prêt</div>
+  <div id="pointsCount" class="points-count"></div>
+
+  <div class="main-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="ticker-badge">
+          <span class="ticker-code" id="displayCode">TSE:XEI</span>
+          <span class="ticker-name" id="displayName">iShares S&amp;P/TSX Composite High Div Idx ETF</span>
         </div>
       </div>
-    </header>
-
-    <!-- Onglets reproduisant le classeur Google Sheets V1 -->
-    <nav class="sheet-tabs" role="tablist" aria-label="Onglets du classeur">
-      <button id="tabGraphBtn" type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="viewGraph">
-        <span class="tab-dot" style="background:#16a34a;"></span>
-        <span>MP Graphique</span>
-      </button>
-      <button id="tabDataBtn" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="viewData">
-        <span class="tab-dot" style="background:#eab308;"></span>
-        <span>Données &amp; Formules (8 colonnes)</span>
-      </button>
-    </nav>
-
-    <!-- Bandeau d'état -->
-    <div id="statusBanner" class="banner" role="status" aria-live="polite"></div>
-
-    <!-- Barre de contrôle du symbole et de la période -->
-    <section class="card" aria-label="Paramètres du titre et de la période">
-      <div class="controls-grid">
-        <div class="field">
-          <label for="tickerInput">Code Action (M1)</label>
-          <input id="tickerInput" type="text" value="TSE:XEQT" placeholder="Ex: TSE:XEQT, TSE:RY, AAPL" />
-        </div>
-
-        <div class="field">
-          <label for="nameInput">Nom de l'actif (N1)</label>
-          <input id="nameInput" type="text" value="iShares Core Equity ETF Portfolio" readonly title="Mis à jour automatiquement lors du chargement du titre" />
-        </div>
-
-        <div class="field">
-          <label for="intervalSelect">Type (M11)</label>
-          <select id="intervalSelect">
-            <option value="Daily" selected>Daily (~252 j)</option>
-            <option value="Weekly">Weekly (~52 sem)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="dateModeSelect">Fenêtre 12 mois</label>
-          <select id="dateModeSelect">
-            <option value="auto" selected>Auto (Aujourd'hui - 1 an)</option>
-            <option value="manual">Dates manuelles</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="startDateInput">Date Départ (M2)</label>
-          <input id="startDateInput" type="date" disabled />
-        </div>
-
-        <div class="field">
-          <label for="endDateInput">Date Fin (M3)</label>
-          <input id="endDateInput" type="date" disabled />
-        </div>
-
-        <div class="field">
-          <button id="loadTickerBtn" type="button" class="btn-primary" style="width:100%;">Charger</button>
-        </div>
+      <div class="chart-wrapper"><canvas id="regressionChart"></canvas></div>
+      <div class="legend-note">
+        <span class="legend-line-sample"></span>
+        <span>La ligne jaune pâle représente la moyenne du prix sur la période sélectionnée.</span>
       </div>
+    </div>
 
-      <div class="quick-tickers">
-        <span>Titres rapides :</span>
-        <button type="button" class="btn-chip active" data-ticker="TSE:XEQT">TSE:XEQT</button>
-        <button type="button" class="btn-chip" data-ticker="TSE:RY">TSE:RY</button>
-        <button type="button" class="btn-chip" data-ticker="TSE:ZST.L">TSE:ZST.L</button>
-        <button type="button" class="btn-chip" data-ticker="TSE:HXS">TSE:HXS</button>
-        <button type="button" class="btn-chip" data-ticker="NASDAQ:AAPL">NASDAQ:AAPL</button>
-        <button type="button" class="btn-chip" data-ticker="TSE:VFV">TSE:VFV</button>
+    <aside class="stats-card">
+      <h2>Paramètres &amp; Niveaux Calculés</h2>
+      <table class="stats-table">
+        <tr class="row-highlight"><td>COURS (Dernier)</td><td class="c-price" id="valCours">—</td></tr>
+        <tr><td>Tendance +2 (Vente)</td><td class="c-plus2" id="valPlus2">—</td></tr>
+        <tr><td>Tendance +1</td><td class="c-plus1" id="valPlus1">—</td></tr>
+        <tr><td>Tendance (Reg 0)</td><td class="c-reg0" id="valReg0">—</td></tr>
+        <tr><td>Tendance -1</td><td class="c-minus1" id="valMinus1">—</td></tr>
+        <tr><td>Tendance -2 (Achat)</td><td class="c-minus2" id="valMinus2">—</td></tr>
+        <tr><td>Moyenne période</td><td style="color:var(--c-mean);" id="valMean">—</td></tr>
+        <tr><td>Cours Plus haut période</td><td id="valHigh">—</td></tr>
+        <tr><td>Cours Plus bas période</td><td id="valLow">—</td></tr>
+        <tr><td>Écart-type (σ)</td><td id="valSigma">—</td></tr>
+        <tr><td>Type / Périodes</td><td id="valType">Daily</td></tr>
+      </table>
+      <div id="signalBox" class="signal-box signal-neutral">
+        <div class="signal-title" id="signalTitle">Signal : Neutre</div>
+        <div class="signal-desc" id="signalDesc">Calcul en cours...</div>
       </div>
-    </section>
-
-    <!-- VUE 1 : MP GRAPHIQUE -->
-    <main id="viewGraph" class="workspace-grid" role="tabpanel" aria-labelledby="tabGraphBtn">
-      <!-- Graphique large à gauche -->
-      <section class="card">
-        <div class="chart-header">
-          <div>
-            <h2 id="chartTitle" class="chart-title">Droite de Régression Linéaire — Canal Achat &amp; Vente (12 derniers mois)</h2>
-            <p class="chart-desc">
-              Haut rouge = <strong class="c-sell">Vente (+2)</strong> • Centre jaune = <strong class="c-yellow">Regression (0)</strong> • Bas vert = <strong class="c-buy">Achat (-2)</strong> • Prix affichés au bout de chaque courbe.
-            </p>
-          </div>
-          <div id="legendBar" class="legend-bar"></div>
-        </div>
-
-        <div id="canvasWrap" class="canvas-wrap">
-          <canvas id="regressionCanvas"></canvas>
-          <div id="chartTooltip" class="tooltip"></div>
-        </div>
-      </section>
-
-      <!-- Tableau de synthèse latéral fidèle aux cellules L1:M17 de MP Graphique -->
-      <aside class="sheets-panel">
-        <div class="card" style="padding: 14px;">
-          <table class="sheets-table" aria-label="Synthèse MP Graphique">
-            <tbody>
-              <tr>
-                <td class="lbl">Code Action</td>
-                <td id="cellM1" class="val">TSE:XEQT</td>
-              </tr>
-              <tr>
-                <td class="lbl">Date Départ</td>
-                <td id="cellM2" class="val">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Date Fin</td>
-                <td id="cellM3" class="val">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">COURS (Temps réel)</td>
-                <td id="cellM5" class="val" style="font-size:15px;">—</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <table class="sheets-table" style="margin-top: 10px;" aria-label="Niveaux de régression">
-            <tbody>
-              <tr>
-                <td class="lbl">Tendance +2 (Vente)</td>
-                <td id="cellM7" class="val sell">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Tendance +1</td>
-                <td id="cellM8" class="val orange">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Tendance (Reg 0)</td>
-                <td id="cellM9" class="val yellow">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Tendance -1</td>
-                <td id="cellM10" class="val blue">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Type</td>
-                <td id="cellM11" class="val">Daily</td>
-              </tr>
-              <tr>
-                <td class="lbl">Tendance -2 (Achat)</td>
-                <td id="cellM12" class="val buy">—</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <table class="sheets-table" style="margin-top: 10px;" aria-label="Indicateurs fondamentaux et statistiques">
-            <tbody>
-              <tr>
-                <td class="lbl">PER</td>
-                <td id="cellM14" class="val">N/D</td>
-              </tr>
-              <tr>
-                <td class="lbl">Bénéfice / action</td>
-                <td id="cellM15" class="val">N/D</td>
-              </tr>
-              <tr>
-                <td class="lbl">Cours Plus haut 1 an</td>
-                <td id="cellM16" class="val">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Cours Plus bas 1 an</td>
-                <td id="cellM17" class="val">—</td>
-              </tr>
-              <tr>
-                <td class="lbl">Écart-type (σ)</td>
-                <td id="cellSigma" class="val">—</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div id="signalBox" class="signal-box" style="margin-top: 10px;">
-            <strong id="signalTitle">Analyse du canal</strong>
-            <span id="signalDesc">Calcul de la position du cours en cours...</span>
-          </div>
-        </div>
-      </aside>
-    </main>
-
-    <!-- VUE 2 : DONNÉES & FORMULES (8 COLONNES IDENTIQUES À EXPORT_CSV_HTML) -->
-    <section id="viewData" class="card hidden-view" role="tabpanel" aria-labelledby="tabDataBtn">
-      <div class="table-header">
-        <div>
-          <h2 class="chart-title">Données &amp; Formules (8 colonnes identiques à Google Sheets V1)</h2>
-          <p id="tableSubtitle" class="chart-desc">Index, Date, Cours, Vente (+2), Tendance +1, Regression (0), Tendance -1, Achat (-2)</p>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span id="rowCountBadge" class="pill">0 points</span>
-          <button id="copyTableBtn" type="button" class="btn-secondary">Copier le tableau</button>
-        </div>
-      </div>
-
-      <div class="table-scroll">
-        <table class="data-grid">
-          <thead>
-            <tr>
-              <th>Index</th>
-              <th>Date</th>
-              <th class="num">Cours</th>
-              <th class="num c-sell">Vente (+2)</th>
-              <th class="num c-orange">Tendance +1</th>
-              <th class="num c-yellow">Regression (0)</th>
-              <th class="num c-blue">Tendance -1</th>
-              <th class="num c-buy">Achat (-2)</th>
-            </tr>
-          </thead>
-          <tbody id="dataTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Option facultative : lien direct Google Sheets publié sur le Web -->
-    <details class="sync-details">
-      <summary>Option avancée : Synchroniser directement via l'URL publiée de votre Google Sheets (sans télécharger de fichier)</summary>
-      <div class="sync-row">
-        <input id="sheetsUrlInput" type="url" placeholder="Collez ici l'URL CSV publiée de l'onglet Export_CSV_HTML (Fichier > Partager > Publier sur le Web > CSV)" />
-        <button id="syncSheetsUrlBtn" type="button" class="btn-primary">Synchroniser Google Sheets</button>
-      </div>
-    </details>
+    </aside>
   </div>
 
   <script>
     /* =========================================================================
-       1. CONFIGURATION, FUSEAU HORAIRE AMERICA/TORONTO & DONNÉES DE SECOURS
+       CONFIGURATION
        ========================================================================= */
     const TIMEZONE = 'America/Toronto';
+    const DAILY_SESSIONS = 252;
+    const WEEKLY_SESSIONS = 52;
+    const FETCH_TIMEOUT_MS = 15000;
+    const CACHE_PREFIX = 'regr_v3_';
 
-    const FALLBACK_CATALOG = {
-      'TSE:XEQT': {
-        name: 'iShares Core Equity ETF Portfolio',
-        currency: 'CAD',
-        currentPrice: 42.14,
-        startPrice: 38.95,
-        high52: 46.48,
-        low52: 38.62,
-        pe: null,
-        eps: null
-      },
-      'TSE:RY': {
-        name: 'Royal Bank of Canada',
-        currency: 'CAD',
-        currentPrice: 263.05,
-        startPrice: 214.50,
-        high52: 306.38,
-        low52: 208.24,
-        pe: 16.58,
-        eps: 15.87
-      },
-      'TSE:ZST.L': {
-        name: 'BMO Ultra Short-Term Bond ETF (Accumulating)',
-        currency: 'CAD',
-        currentPrice: 54.42,
-        startPrice: 52.85,
-        high52: 54.60,
-        low52: 52.70,
-        pe: null,
-        eps: null
-      },
-      'TSE:HXS': {
-        name: 'Global X S&P 500 Index Corporate Class ETF',
-        currency: 'CAD',
-        currentPrice: 82.90,
-        startPrice: 68.40,
-        high52: 85.10,
-        low52: 67.20,
-        pe: null,
-        eps: null
-      },
-      'NASDAQ:AAPL': {
-        name: 'Apple Inc.',
-        currency: 'USD',
-        currentPrice: 234.80,
-        startPrice: 196.20,
-        high52: 244.50,
-        low52: 189.40,
-        pe: 34.20,
-        eps: 6.86
-      },
-      'TSE:VFV': {
-        name: 'Vanguard S&P 500 Index ETF',
-        currency: 'CAD',
-        currentPrice: 148.60,
-        startPrice: 121.30,
-        high52: 152.40,
-        low52: 119.80,
-        pe: null,
-        eps: null
-      }
-    };
+    // Optionnel : votre propre proxy (ex. Cloudflare Worker) qui accepte ?url=...
+    // Exemple : 'https://mon-proxy.mon-compte.workers.dev/?url='
+    const CUSTOM_PROXY = '';
 
-    /* Courbes et couleurs strictement identiques à MP Graphique V1 */
-    const SERIES_CONFIG = [
-      { key: 'sellPlus2', label: 'Vente (+2)', color: '#ef4444', width: 2.6, dash: [] },
-      { key: 'plus1', label: 'Tendance +1', color: '#f59e0b', width: 1.5, dash: [5, 5] },
-      { key: 'reg0', label: 'Regression (0)', color: '#eab308', width: 2.3, dash: [] },
-      { key: 'close', label: 'Cours', color: '#e2e8f0', width: 2.2, dash: [] },
-      { key: 'minus1', label: 'Tendance -1', color: '#0ea5e9', width: 1.5, dash: [5, 5] },
-      { key: 'buyMinus2', label: 'Achat (-2)', color: '#22c55e', width: 2.6, dash: [] }
+    let chartInstance = null;
+    let customDebounceTimer = null;
+    let loadCounter = 0;
+
+    // Données de secours réelles issues de votre classeur (XEI uniquement)
+    const SHEET_SEED_XEI = [
+      ["2025-12-03",32.12],["2025-12-04",32.33],["2025-12-05",32.26],["2025-12-08",32.13],["2025-12-09",32.03],
+      ["2025-12-10",32.05],["2025-12-11",32.13],["2025-12-12",32.25],["2025-12-15",32.27],["2025-12-16",31.91],
+      ["2025-12-17",31.98],["2025-12-18",31.98],["2025-12-19",32.13],["2025-12-22",32.18],["2025-12-23",32.29],
+      ["2025-12-24",32.30],["2025-12-29",32.43],["2025-12-30",32.40],["2025-12-31",32.36],["2026-01-02",32.61],
+      ["2026-01-05",32.50],["2026-01-06",32.35],["2026-01-07",32.13],["2026-01-08",32.38],["2026-01-09",32.61],
+      ["2026-01-12",32.65],["2026-01-13",32.85],["2026-01-14",33.24],["2026-01-15",33.31],["2026-01-16",33.42],
+      ["2026-01-19",33.37],["2026-01-20",33.07],["2026-01-21",33.32],["2026-01-22",33.35],["2026-01-23",33.52],
+      ["2026-01-26",33.47],["2026-01-27",33.43],["2026-01-28",33.43],["2026-01-29",33.62],["2026-01-30",33.49],
+      ["2026-02-02",33.60],["2026-02-03",33.91],["2026-02-04",34.24],["2026-02-05",34.11],["2026-02-06",34.32],
+      ["2026-02-09",34.47],["2026-02-10",34.59],["2026-02-11",34.83],["2026-02-12",34.60],["2026-02-13",35.12],
+      ["2026-02-17",35.06],["2026-02-18",35.29],["2026-02-19",35.50],["2026-02-20",35.54],["2026-02-23",35.57],
+      ["2026-02-24",35.49],["2026-02-25",35.60],["2026-02-26",35.77],["2026-02-27",35.86],["2026-03-02",36.15],
+      ["2026-03-03",35.89],["2026-03-04",35.94],["2026-03-05",35.94],["2026-03-06",35.57],["2026-03-09",35.42],
+      ["2026-03-10",35.51],["2026-03-11",35.70],["2026-03-12",35.78],["2026-03-13",35.89],["2026-03-16",36.15],
+      ["2026-03-17",36.30],["2026-03-18",36.09],["2026-03-19",36.07],["2026-03-20",35.70],["2026-03-23",35.91],
+      ["2026-03-24",36.18],["2026-03-25",36.46],["2026-03-26",36.12],["2026-03-27",36.18],["2026-03-30",36.23],
+      ["2026-03-31",36.51],["2026-04-01",36.40],["2026-04-02",36.68],["2026-04-06",36.76],["2026-04-07",36.84],
+      ["2026-04-08",36.82]
     ];
 
-    let appState = {
-      ticker: 'TSE:XEQT',
-      name: 'iShares Core Equity ETF Portfolio',
-      currency: 'CAD',
-      interval: 'Daily',
-      dateMode: 'auto',
-      startDate: '',
-      endDate: '',
-      currentPrice: 42.14,
-      high52: 46.48,
-      low52: 38.62,
-      pe: null,
-      eps: null,
-      stdDev: 0,
-      isLive: false,
-      sourceLabel: 'Initialisation...'
-    };
-
-    let latestRows = [];
-    const hiddenSeries = new Set();
-    let chartGeometry = null;
-    let hoverIndex = null;
-    let midnightTimerId = null;
-
     /* =========================================================================
-       2. GESTION DES DATES (12 MOIS GLISSANTS EN HEURE AMERICA/TORONTO)
+       OUTILS
        ========================================================================= */
-    function formatDateInTimeZone(dateObj, timeZone = TIMEZONE) {
+    function $(id) { return document.getElementById(id); }
+
+    function isoInTz(dateObj) {
       const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
+        timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit'
       }).formatToParts(dateObj);
-
-      const y = parts.find((p) => p.type === 'year')?.value || '2026';
-      const m = parts.find((p) => p.type === 'month')?.value || '01';
-      const d = parts.find((p) => p.type === 'day')?.value || '01';
-      return `${y}-${m}-${d}`;
+      const g = (t) => parts.find((p) => p.type === t).value;
+      return `${g('year')}-${g('month')}-${g('day')}`;
     }
 
-    function getTodayIsoInTimeZone(timeZone = TIMEZONE) {
-      return formatDateInTimeZone(new Date(), timeZone);
+    function oneYearBefore(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const maxDay = new Date(Date.UTC(y - 1, m, 0)).getUTCDate();
+      return new Date(Date.UTC(y - 1, m - 1, Math.min(d, maxDay))).toISOString().slice(0, 10);
     }
 
-    function getOneYearAgoIso(endIso) {
-      const [yStr, mStr, dStr] = endIso.split('-');
-      const targetYear = Number(yStr) - 1;
-      const monthIndex = Number(mStr) - 1;
-      const day = Number(dStr);
-      const maxDay = new Date(Date.UTC(targetYear, monthIndex + 1, 0)).getUTCDate();
-      const clampedDay = Math.min(day, maxDay);
-      return new Date(Date.UTC(targetYear, monthIndex, clampedDay)).toISOString().slice(0, 10);
+    function setDefaultDates() {
+      const today = isoInTz(new Date());
+      $('endDate').value = today;
+      $('startDate').value = oneYearBefore(today);
     }
 
-    function getMsUntilNextMidnight(timeZone = TIMEZONE) {
-      const now = new Date();
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      }).formatToParts(now);
-
-      const h = Number(parts.find((p) => p.type === 'hour')?.value || 0);
-      const m = Number(parts.find((p) => p.type === 'minute')?.value || 0);
-      const s = Number(parts.find((p) => p.type === 'second')?.value || 0);
-      const elapsedSec = h * 3600 + m * 60 + s;
-      return Math.max(1000, (86400 - elapsedSec) * 1000 - now.getMilliseconds() + 300);
+    function showBanner(msg, type) {
+      const el = $('statusBanner');
+      el.textContent = msg;
+      el.className = 'banner ' + (type || 'info');
     }
 
-    function syncAutoDatesIfNeeded() {
-      if (appState.dateMode === 'auto') {
-        const todayIso = getTodayIsoInTimeZone(TIMEZONE);
-        appState.endDate = todayIso;
-        appState.startDate = getOneYearAgoIso(todayIso);
-      }
+    function saveCache(key, data) {
+      try { localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ savedAt: Date.now(), data })); } catch (e) {}
+    }
+    function loadCache(key) {
+      try { const r = localStorage.getItem(CACHE_PREFIX + key); return r ? JSON.parse(r) : null; } catch (e) { return null; }
     }
 
-    function scheduleMidnightRefresh() {
-      if (midnightTimerId) clearTimeout(midnightTimerId);
-      midnightTimerId = setTimeout(() => {
-        if (appState.dateMode === 'auto') {
-          syncAutoDatesIfNeeded();
-          syncInputsFromState();
-          loadMarketData();
-        }
-        scheduleMidnightRefresh();
-      }, getMsUntilNextMidnight(TIMEZONE));
+    function ensureChartLib() {
+      return new Promise((resolve, reject) => {
+        if (typeof Chart !== 'undefined') return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.2/chart.umd.min.js';
+        s.onload = () => (typeof Chart !== 'undefined' ? resolve() : reject(new Error('Chart.js indisponible')));
+        s.onerror = () => reject(new Error('Chart.js indisponible'));
+        document.head.appendChild(s);
+      });
     }
 
     /* =========================================================================
-       3. CONVERSION DE SYMBOLE & RÉCUPÉRATION MULTI-SOURCES SANS CSV
+       SYMBOLES
        ========================================================================= */
-    function toYahooSymbol(rawTicker) {
-      const clean = rawTicker.trim().toUpperCase();
-      if (!clean.includes(':')) return clean;
-
-      const [exchange, symbol] = clean.split(':');
-      if (exchange === 'TSE' || exchange === 'TSX') {
-        if (symbol.endsWith('.TO')) return symbol;
-        return `${symbol.replace(/\./g, '-')}.TO`;
+    function resolveTickerInfo() {
+      const custom = $('customTicker').value.trim().toUpperCase();
+      if (custom) {
+        let yahooSym = custom;
+        let currency = 'USD';
+        if (custom.startsWith('TSE:') || custom.startsWith('TSX:')) {
+          const sym = custom.split(':')[1];
+          yahooSym = sym.endsWith('.TO') ? sym : sym.replace(/\./g, '-') + '.TO';
+          currency = 'CAD';
+        } else if (custom.includes(':')) {
+          yahooSym = custom.split(':')[1];
+        } else if (custom.endsWith('.TO') || custom.endsWith('.V')) {
+          currency = 'CAD';
+        }
+        return { displayCode: custom, yahooSym, name: 'Symbole libre (' + yahooSym + ')', currency };
       }
-      if (exchange === 'CVE' || exchange === 'TSXV') {
-        if (symbol.endsWith('.V')) return symbol;
-        return `${symbol.replace(/\./g, '-')}.V`;
-      }
-      if (exchange === 'NYSE' || exchange === 'NASDAQ' || exchange === 'AMEX' || exchange === 'BATS') {
-        return symbol;
-      }
-      if (exchange === 'EPA') return symbol.endsWith('.PA') ? symbol : `${symbol}.PA`;
-      if (exchange === 'LON') return symbol.endsWith('.L') ? symbol : `${symbol}.L`;
-      return symbol;
+      const sel = $('tickerSelect');
+      const opt = sel.options[sel.selectedIndex];
+      return {
+        displayCode: opt.value,
+        yahooSym: opt.getAttribute('data-yahoo'),
+        name: opt.getAttribute('data-name'),
+        currency: opt.getAttribute('data-curr')
+      };
     }
 
-    async function fetchWithTimeout(url, timeoutMs = 6500, responseType = 'json') {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+    /* =========================================================================
+       RÉCUPÉRATION DES COURS (SOURCES EN PARALLÈLE)
+       ========================================================================= */
+    async function fetchJson(url, signal) {
+      const timeoutCtl = new AbortController();
+      const timer = setTimeout(() => timeoutCtl.abort(), FETCH_TIMEOUT_MS);
+      const onAbort = () => timeoutCtl.abort();
+      if (signal) signal.addEventListener('abort', onAbort);
       try {
-        const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return responseType === 'text' ? await res.text() : await res.json();
+        const res = await fetch(url, { signal: timeoutCtl.signal, cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        let obj = JSON.parse(await res.text());
+        // allorigins /get renvoie { contents: "<json en texte>" }
+        if (obj && typeof obj.contents === 'string') obj = JSON.parse(obj.contents);
+        return obj;
       } finally {
         clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
       }
     }
 
-    async function fetchYahooChartData(ticker, intervalMode, startDateStr, endDateStr) {
-      const yahooSym = toYahooSymbol(ticker);
-      const yahooInterval = intervalMode === 'Weekly' ? '1wk' : '1d';
-
-      const period1 = Math.floor(new Date(`${startDateStr}T00:00:00Z`).getTime() / 1000) - 86400;
-      const period2 = Math.floor(new Date(`${endDateStr}T23:59:59Z`).getTime() / 1000) + 86400;
-
-      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?period1=${period1}&period2=${period2}&interval=${yahooInterval}&includePrePost=false`;
-
-      const endpoints = [
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-        targetUrl
-      ];
-
-      const todayIso = getTodayIsoInTimeZone(TIMEZONE);
-      const includesToday = endDateStr >= todayIso;
-      let lastError = null;
-
-      for (const endpoint of endpoints) {
-        try {
-          const json = await fetchWithTimeout(endpoint, 6500, 'json');
-          const result = json?.chart?.result?.[0];
-          if (!result || !Array.isArray(result.timestamp) || !result.indicators?.quote?.[0]?.close) {
-            continue;
-          }
-
-          const timestamps = result.timestamp;
-          const closes = result.indicators.quote[0].close;
-          const meta = result.meta || {};
-
-          const rawPoints = [];
-          for (let i = 0; i < timestamps.length; i++) {
-            const c = closes[i];
-            if (typeof c === 'number' && Number.isFinite(c)) {
-              const isoDate = formatDateInTimeZone(new Date(timestamps[i] * 1000), TIMEZONE);
-              if (isoDate >= startDateStr && isoDate <= endDateStr) {
-                rawPoints.push({ date: isoDate, close: Number(c.toFixed(2)) });
-              }
-            }
-          }
-
-          // Déduplique les dates identiques en gardant la dernière clôture
-          const byDate = new Map();
-          rawPoints.forEach((pt) => byDate.set(pt.date, pt.close));
-          const points = Array.from(byDate.entries())
-            .sort((a, b) => a[0].localeCompare(b[0]))
-            .map(([date, close]) => ({ date, close }));
-
-          if (points.length >= 5) {
-            const hasLiveMeta = typeof meta.regularMarketPrice === 'number' && Number.isFinite(meta.regularMarketPrice);
-            const finalClose = includesToday && hasLiveMeta
-              ? Number(meta.regularMarketPrice.toFixed(2))
-              : points[points.length - 1].close;
-
-            // Ne met à jour la dernière séance avec le cours temps réel que si la fenêtre inclut aujourd'hui
-            if (includesToday && hasLiveMeta) {
-              points[points.length - 1].close = finalClose;
-            }
-
-            const allPrices = points.map((p) => p.close);
-            const high52 = includesToday && typeof meta.fiftyTwoWeekHigh === 'number'
-              ? meta.fiftyTwoWeekHigh
-              : Math.max(...allPrices);
-            const low52 = includesToday && typeof meta.fiftyTwoWeekLow === 'number'
-              ? meta.fiftyTwoWeekLow
-              : Math.min(...allPrices);
-
-            return {
-              points,
-              name: meta.longName || meta.shortName || ticker,
-              currency: meta.currency || 'CAD',
-              currentPrice: finalClose,
-              high52: Number(high52.toFixed(2)),
-              low52: Number(low52.toFixed(2)),
-              pe: null,
-              eps: null
-            };
-          }
-        } catch (err) {
-          lastError = err;
-        }
-      }
-
-      throw lastError || new Error('Flux boursier indisponible');
+    function buildEndpoints(targetUrl) {
+      const enc = encodeURIComponent(targetUrl);
+      const list = [];
+      if (CUSTOM_PROXY) list.push(CUSTOM_PROXY + enc);
+      list.push(targetUrl); // direct (marche selon le navigateur / extension)
+      list.push('https://corsproxy.io/?' + enc);
+      list.push('https://api.allorigins.win/raw?url=' + enc);
+      list.push('https://api.allorigins.win/get?url=' + enc);
+      list.push('https://api.codetabs.com/v1/proxy?quest=' + enc);
+      list.push('https://thingproxy.freeboard.io/fetch/' + targetUrl);
+      return list;
     }
 
-    /* Générateur de secours intelligent si l'utilisateur est 100 % hors ligne */
-    function buildOfflineFallbackPoints(ticker, intervalMode, startDateStr, endDateStr) {
-      const preset = FALLBACK_CATALOG[ticker.toUpperCase()] || {
-        name: ticker,
-        currency: ticker.startsWith('TSE:') ? 'CAD' : 'USD',
-        currentPrice: 100.00,
-        startPrice: 88.50,
-        high52: 106.20,
-        low52: 86.10,
-        pe: null,
-        eps: null
-      };
-
-      const start = new Date(`${startDateStr}T00:00:00Z`);
-      const end = new Date(`${endDateStr}T00:00:00Z`);
-      const dates = [];
-      const cur = new Date(start);
-
-      while (cur <= end) {
-        if (intervalMode === 'Weekly') {
-          dates.push(cur.toISOString().slice(0, 10));
-          cur.setUTCDate(cur.getUTCDate() + 7);
-        } else {
-          const dow = cur.getUTCDay();
-          if (dow !== 0 && dow !== 6) {
-            dates.push(cur.toISOString().slice(0, 10));
-          }
-          cur.setUTCDate(cur.getUTCDate() + 1);
+    async function fetchFirstValidChart(endpoints) {
+      const ctl = new AbortController();
+      const attempts = endpoints.map(async (ep) => {
+        const json = await fetchJson(ep, ctl.signal);
+        const r = json && json.chart && json.chart.result && json.chart.result[0];
+        if (!r || !Array.isArray(r.timestamp) || !r.indicators || !r.indicators.quote ||
+            !r.indicators.quote[0] || !r.indicators.quote[0].close) {
+          throw new Error('Réponse invalide');
         }
-      }
-
-      if (dates.length === 0 || dates[dates.length - 1] !== endDateStr) {
-        dates.push(endDateStr);
-      }
-
-      // Graine déterministe basée sur le symbole
-      let seed = 0;
-      for (let i = 0; i < ticker.length; i++) seed += ticker.charCodeAt(i) * (i + 1);
-
-      const n = dates.length;
-      const amp = (preset.high52 - preset.low52) * 0.16;
-      const points = dates.map((date, idx) => {
-        if (idx === n - 1) {
-          return { date, close: Number(preset.currentPrice.toFixed(2)) };
-        }
-        const t = n > 1 ? idx / (n - 1) : 1;
-        const base = preset.startPrice + (preset.currentPrice - preset.startPrice) * t;
-        const wave = Math.sin(idx * 0.24 + seed) * amp + Math.cos(idx * 0.09 + seed * 0.5) * (amp * 0.65);
-        const val = Math.max(preset.low52 * 0.96, Math.min(preset.high52 * 1.02, base + wave));
-        return { date, close: Number(val.toFixed(2)) };
+        return r;
       });
+      let result;
+      if (typeof Promise.any === 'function') {
+        result = await Promise.any(attempts);
+      } else {
+        result = await new Promise((resolve, reject) => {
+          let failed = 0;
+          attempts.forEach((p) => p.then(resolve).catch(() => {
+            if (++failed === attempts.length) reject(new Error('Toutes les sources ont échoué'));
+          }));
+        });
+      }
+      ctl.abort(); // annule les requêtes encore en cours
+      return result;
+    }
+
+    async function fetchYahoo(info, startStr, endStr, interval) {
+      const p1 = Math.floor(new Date(startStr + 'T00:00:00Z').getTime() / 1000) - 86400 * 3;
+      const p2 = Math.floor(new Date(endStr + 'T23:59:59Z').getTime() / 1000) + 86400;
+      const sym = encodeURIComponent(info.yahooSym);
+      const qs = `period1=${p1}&period2=${p2}&interval=${interval}&includePrePost=false`;
+
+      const endpoints = []
+        .concat(buildEndpoints(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?${qs}`))
+        .concat(buildEndpoints(`https://query2.finance.yahoo.com/v8/finance/chart/${sym}?${qs}`));
+
+      const r = await fetchFirstValidChart(endpoints);
+      const closes = r.indicators.quote[0].close;
+      const meta = r.meta || {};
+
+      const byDate = new Map();
+      for (let i = 0; i < r.timestamp.length; i++) {
+        const c = closes[i];
+        if (typeof c === 'number' && Number.isFinite(c)) {
+          const d = isoInTz(new Date(r.timestamp[i] * 1000));
+          if (d >= startStr && d <= endStr) byDate.set(d, Number(c.toFixed(2)));
+        }
+      }
+
+      let points = Array.from(byDate.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      if (points.length < 5) throw new Error('Données insuffisantes');
+
+      const maxPts = interval === '1wk' ? WEEKLY_SESSIONS : DAILY_SESSIONS;
+      if (points.length > maxPts) points = points.slice(points.length - maxPts);
+
+      const today = isoInTz(new Date());
+      if (endStr >= today && typeof meta.regularMarketPrice === 'number' && Number.isFinite(meta.regularMarketPrice)) {
+        points[points.length - 1][1] = Number(meta.regularMarketPrice.toFixed(2));
+      }
 
       return {
-        points,
-        name: preset.name,
-        currency: preset.currency,
-        currentPrice: preset.currentPrice,
-        high52: preset.high52,
-        low52: preset.low52,
-        pe: preset.pe,
-        eps: preset.eps
+        dates: points.map((p) => p[0]),
+        prices: points.map((p) => p[1]),
+        currency: meta.currency || info.currency
       };
     }
 
     /* =========================================================================
-       4. CALCUL EXACT DE LA RÉGRESSION LINÉAIRE OLS & ÉCART-TYPE (IDENTIQUE SHEETS)
+       CHARGEMENT PRINCIPAL
        ========================================================================= */
-    function computeSampleStdDev(values) {
-      const n = values.length;
-      if (n <= 1) return 0;
-      const mean = values.reduce((acc, v) => acc + v, 0) / n;
-      let sqDiffSum = 0;
-      for (let i = 0; i < n; i++) {
-        const diff = values[i] - mean;
-        sqDiffSum += diff * diff;
+    async function loadMarketData() {
+      const myLoad = ++loadCounter;
+      const info = resolveTickerInfo();
+      let startStr = $('startDate').value;
+      let endStr = $('endDate').value;
+      const interval = $('intervalSelect').value;
+
+      if (!startStr || !endStr) {
+        setDefaultDates();
+        startStr = $('startDate').value;
+        endStr = $('endDate').value;
       }
-      return Math.sqrt(sqDiffSum / (n - 1));
-    }
+      if (startStr > endStr) { const t = startStr; startStr = endStr; endStr = t; }
 
-    function computeRegressionSeries(rawPoints) {
-      const n = rawPoints.length;
-      if (n === 0) return { rows: [], stdDev: 0 };
+      $('displayCode').textContent = info.displayCode;
+      $('displayName').textContent = info.name;
+      showBanner(`Chargement de ${info.displayCode} (jusqu'à 15 s)...`, 'info');
 
-      // Régression linéaire par moindres carrés : y = a + b * x avec x = 1..n
-      let sumX = 0;
-      let sumY = 0;
-      let sumXY = 0;
-      let sumX2 = 0;
+      const typeLabel = interval === '1d' ? 'Daily' : 'Weekly';
+      const cacheKey = `${info.yahooSym}|${interval}`;
 
-      for (let i = 0; i < n; i++) {
-        const x = i + 1;
-        const y = rawPoints[i].close;
-        sumX += x;
-        sumY += y;
-        sumXY += x * y;
-        sumX2 += x * x;
+      try {
+        const data = await fetchYahoo(info, startStr, endStr, interval);
+        if (myLoad !== loadCounter) return;
+        saveCache(cacheKey, data);
+        showBanner(`Données en direct : ${info.displayCode}, ${data.prices.length} séances du ${data.dates[0]} au ${data.dates[data.dates.length - 1]}.`, 'success');
+        await computeAndRender(data.dates, data.prices, data.currency, typeLabel);
+        return;
+      } catch (err) { /* on passe aux solutions de repli */ }
+
+      if (myLoad !== loadCounter) return;
+
+      const cached = loadCache(cacheKey);
+      if (cached && cached.data && cached.data.prices && cached.data.prices.length >= 5) {
+        const day = isoInTz(new Date(cached.savedAt));
+        showBanner(`Réseau indisponible : dernières données RÉELLES enregistrées le ${day}. Cliquez sur « Actualiser » pour réessayer.`, 'warning');
+        await computeAndRender(cached.data.dates, cached.data.prices, cached.data.currency, typeLabel + ' (cache)');
+        return;
       }
 
-      const denom = n * sumX2 - sumX * sumX;
-      const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
-      const intercept = (sumY - slope * sumX) / n;
+      if (info.displayCode === 'TSE:XEI') {
+        showBanner('Réseau indisponible : affichage des données de votre classeur Sheets (3 déc. 2025 → 8 avr. 2026), donc PÉRIMÉES. Cliquez sur « Actualiser » pour réessayer.', 'warning');
+        await computeAndRender(SHEET_SEED_XEI.map((r) => r[0]), SHEET_SEED_XEI.map((r) => r[1]), 'CAD', typeLabel + ' (classeur)');
+        return;
+      }
 
-      // Écart-type échantillon STDEV(Cours) comme dans K1 de Google Sheets V1
-      const stdDev = computeSampleStdDev(rawPoints.map((pt) => pt.close));
-
-      const rows = rawPoints.map((pt, i) => {
-        const x = i + 1;
-        const reg0 = intercept + slope * x;
-        return {
-          index: x,
-          date: pt.date,
-          close: Number(pt.close.toFixed(2)),
-          sellPlus2: Number((reg0 + stdDev * 2).toFixed(2)),
-          plus1: Number((reg0 + stdDev * 1).toFixed(2)),
-          reg0: Number(reg0.toFixed(2)),
-          minus1: Number((reg0 - stdDev * 1).toFixed(2)),
-          buyMinus2: Number((reg0 - stdDev * 2).toFixed(2))
-        };
-      });
-
-      return { rows, stdDev };
+      showBanner(`Aucune source n'a répondu pour ${info.displayCode}. Aucune donnée inventée n'est affichée. Réessayez, ou collez vos données via « Importer / Coller CSV Sheets ».`, 'error');
     }
 
     /* =========================================================================
-       5. SYNCHRONISATION OPTIONNELLE VIA URL PUBLIÉE GOOGLE SHEETS
+       CSV MANUEL
        ========================================================================= */
-    function parseCsvLine(line, delimiter = ',') {
+    function parseCsvLine(line, delimiter) {
       const cols = [];
-      let current = '';
-      let inQuotes = false;
-
+      let cur = '';
+      let inQ = false;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
         if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === delimiter && !inQuotes) {
-          cols.push(current.trim());
-          current = '';
-        } else {
-          current += ch;
-        }
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ;
+        } else if (ch === delimiter && !inQ) {
+          cols.push(cur.trim()); cur = '';
+        } else cur += ch;
       }
-      cols.push(current.trim());
+      cols.push(cur.trim());
       return cols;
     }
 
-    function parseNumericCell(raw) {
+    function parseNum(raw) {
       if (!raw) return NaN;
-      let cleaned = String(raw).replace(/\b(?:CAD|USD|EUR|GBP)\b|[\s\u00A0$€£]/gi, '');
-      // Gère les nombres du type "1,234.56" vs "42,14"
-      if (cleaned.includes(',') && cleaned.includes('.')) {
-        cleaned = cleaned.replace(/,/g, '');
-      } else {
-        cleaned = cleaned.replace(',', '.');
-      }
-      return parseFloat(cleaned);
+      let s = String(raw).replace(/\b(?:CAD|USD)\b|[\s\u00A0$]/gi, '');
+      if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+      else s = s.replace(',', '.');
+      return parseFloat(s);
     }
 
-    async function loadFromPublishedSheetsCsv(csvUrl) {
-      const endpoints = [
-        csvUrl,
-        `https://corsproxy.io/?${encodeURIComponent(csvUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(csvUrl)}`
-      ];
+    async function parseManualCsv() {
+      const raw = $('csvInput').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).filter((l) => l.trim());
+      const first = lines[0];
+      const delimiter = first.includes('\t') ? '\t' : (first.includes(';') && !first.includes(',') ? ';' : ',');
 
-      for (const ep of endpoints) {
-        try {
-          const text = await fetchWithTimeout(ep, 8000, 'text');
-          const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-          if (lines.length < 3) continue;
+      const dates = [];
+      const prices = [];
+      for (const line of lines) {
+        const cols = parseCsvLine(line, delimiter);
+        const d = cols[1];
+        const p = parseNum(cols[2]);
+        if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(p)) {
+          dates.push(d);
+          prices.push(p);
+        }
+      }
+      if (prices.length < 3) {
+        showBanner('Format CSV non reconnu : colonnes attendues Index, Date (AAAA-MM-JJ), Cours.', 'error');
+        return;
+      }
+      const info = resolveTickerInfo();
+      showBanner(`CSV chargé (${prices.length} points).`, 'success');
+      await computeAndRender(dates, prices, info.currency, 'CSV');
+    }
 
-          const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
-          const parsedRows = [];
+    /* =========================================================================
+       CALCULS & AFFICHAGE
+       ========================================================================= */
+    function sampleStdDev(values) {
+      const n = values.length;
+      if (n <= 1) return 0;
+      const mean = values.reduce((a, v) => a + v, 0) / n;
+      return Math.sqrt(values.reduce((a, v) => a + (v - mean) * (v - mean), 0) / (n - 1));
+    }
 
-          for (let i = 1; i < lines.length; i++) {
-            const cols = parseCsvLine(lines[i], delimiter);
-            const dateStr = cols[1];
-            const closeVal = parseNumericCell(cols[2]);
+    async function computeAndRender(dates, prices, currency, typeLabel) {
+      const n = prices.length;
+      let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+      for (let i = 0; i < n; i++) {
+        const x = i + 1, y = prices[i];
+        sumX += x; sumY += y; sumXY += x * y; sumX2 += x * x;
+      }
+      const denom = (n * sumX2 - sumX * sumX) || 1;
+      const slope = (n * sumXY - sumX * sumY) / denom;
+      const intercept = (sumY - slope * sumX) / n;
+      const meanPrice = sumY / n;
 
-            if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && Number.isFinite(closeVal)) {
-              const s2 = parseNumericCell(cols[3]);
-              const p1 = parseNumericCell(cols[4]);
-              const r0 = parseNumericCell(cols[5]);
-              const m1 = parseNumericCell(cols[6]);
-              const b2 = parseNumericCell(cols[7]);
+      const reg0 = [];
+      let sumSq = 0;
+      for (let i = 0; i < n; i++) {
+        const yHat = intercept + slope * (i + 1);
+        reg0.push(yHat);
+        sumSq += (prices[i] - yHat) * (prices[i] - yHat);
+      }
 
-              parsedRows.push({
-                index: parsedRows.length + 1,
-                date: dateStr,
-                close: Number(closeVal.toFixed(2)),
-                sellPlus2: Number.isFinite(s2) ? Number(s2.toFixed(2)) : 0,
-                plus1: Number.isFinite(p1) ? Number(p1.toFixed(2)) : 0,
-                reg0: Number.isFinite(r0) ? Number(r0.toFixed(2)) : 0,
-                minus1: Number.isFinite(m1) ? Number(m1.toFixed(2)) : 0,
-                buyMinus2: Number.isFinite(b2) ? Number(b2.toFixed(2)) : 0
-              });
+      const sigma = $('sigmaMode').value === 'resid'
+        ? Math.sqrt(sumSq / Math.max(1, n - 2))
+        : sampleStdDev(prices);
+
+      const plus2 = reg0.map((v) => v + 2 * sigma);
+      const plus1 = reg0.map((v) => v + sigma);
+      const minus1 = reg0.map((v) => v - sigma);
+      const minus2 = reg0.map((v) => v - 2 * sigma);
+      const meanLine = new Array(n).fill(meanPrice);
+
+      const last = n - 1;
+      const lastPrice = prices[last];
+      const fmt = (v) => v.toFixed(2).replace('.', ',') + ' ' + currency;
+
+      $('valCours').textContent = fmt(lastPrice);
+      $('valPlus2').textContent = fmt(plus2[last]);
+      $('valPlus1').textContent = fmt(plus1[last]);
+      $('valReg0').textContent = fmt(reg0[last]);
+      $('valMinus1').textContent = fmt(minus1[last]);
+      $('valMinus2').textContent = fmt(minus2[last]);
+      $('valMean').textContent = fmt(meanPrice);
+      $('valHigh').textContent = fmt(Math.max(...prices));
+      $('valLow').textContent = fmt(Math.min(...prices));
+      $('valSigma').textContent = fmt(sigma);
+      $('valType').textContent = `${typeLabel} (${n})`;
+      $('pointsCount').textContent = `${n} périodes • ${dates[0]} → ${dates[last]}`;
+
+      const box = $('signalBox');
+      box.className = 'signal-box';
+      if (lastPrice <= minus2[last]) {
+        box.classList.add('signal-buy');
+        $('signalTitle').textContent = 'Signal : ACHAT FORT (Sous Tendance -2σ)';
+        $('signalDesc').textContent = `Le cours (${fmt(lastPrice)}) est inférieur ou égal au seuil d'achat (${fmt(minus2[last])}).`;
+      } else if (lastPrice >= plus2[last]) {
+        box.classList.add('signal-sell');
+        $('signalTitle').textContent = 'Signal : VENTE (Au-dessus de Tendance +2σ)';
+        $('signalDesc').textContent = `Le cours (${fmt(lastPrice)}) dépasse le seuil de vente (${fmt(plus2[last])}).`;
+      } else {
+        box.classList.add('signal-neutral');
+        $('signalTitle').textContent = 'Signal : Neutre (Dans le canal)';
+        $('signalDesc').textContent = `Le cours (${fmt(lastPrice)}) évolue entre Achat (${fmt(minus2[last])}) et Vente (${fmt(plus2[last])}).`;
+      }
+
+      try {
+        await ensureChartLib();
+        renderChart(dates, prices, plus2, plus1, reg0, minus1, minus2, meanLine, currency);
+      } catch (e) {
+        showBanner('Les calculs sont faits, mais la bibliothèque Chart.js n\'a pas pu être chargée (vérifiez votre connexion Internet).', 'warning');
+      }
+    }
+
+    function renderChart(dates, prices, plus2, plus1, reg0, minus1, minus2, meanLine, currency) {
+      const ctx = $('regressionChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      const ds = (label, data, color, width, dash) => ({
+        label, data, borderColor: color, borderWidth: width, borderDash: dash || [],
+        pointRadius: 0, pointHoverRadius: 4, fill: false, tension: 0
+      });
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dates,
+          datasets: [
+            Object.assign(ds('Cours', prices, '#38bdf8', 2.2), { tension: 0.1 }),
+            ds('Tendance +2 (Vente)', plus2, '#ef4444', 1.8),
+            ds('Tendance +1', plus1, '#f97316', 1.4, [4, 4]),
+            ds('Régression (0)', reg0, '#e2e8f0', 2),
+            ds('Tendance -1', minus1, '#3b82f6', 1.4, [4, 4]),
+            ds('Tendance -2 (Achat)', minus2, '#22c55e', 1.8),
+            ds('Moyenne', meanLine, '#fef08a', 1.5, [6, 4])
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { color: '#f1f5f9', usePointStyle: true, boxWidth: 10 } },
+            tooltip: {
+              backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1,
+              callbacks: {
+                label: (c) => `${c.dataset.label} : ${c.parsed.y.toFixed(2).replace('.', ',')} ${currency}`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y: {
+              ticks: { color: '#94a3b8', callback: (v) => Number(v).toFixed(2) + ' $' },
+              grid: { color: 'rgba(51,65,85,0.35)' }
             }
           }
-
-          if (parsedRows.length >= 2) {
-            return parsedRows;
-          }
-        } catch (e) {
-          // Essaie le proxy suivant
         }
-      }
-      throw new Error('Impossible de lire l’URL CSV publiée.');
+      });
     }
 
     /* =========================================================================
-       6. RENDU DU TABLEAU DE BORD, DES KPI ET DU TABLEAU 8 COLONNES
+       ÉVÉNEMENTS
        ========================================================================= */
-    function fmtNum(val) {
-      return Number(val).toFixed(2).replace('.', ',');
-    }
-
-    function fmtMoney(val) {
-      return `${fmtNum(val)} ${appState.currency}`;
-    }
-
-    function getCurrencySuffix() {
-      if (appState.currency === 'CAD' || appState.currency === 'USD') return '$';
-      if (appState.currency === 'EUR') return '€';
-      if (appState.currency === 'GBP') return '£';
-      return appState.currency || '$';
-    }
-
-    function showBanner(msg, type = 'info') {
-      const el = document.getElementById('statusBanner');
-      el.textContent = msg;
-      el.className = `banner show ${type}`;
-    }
-
-    function updateDashboard(rows) {
-      const last = rows[rows.length - 1];
-      if (!last) return;
-
-      document.getElementById('periodBadge').textContent = `${appState.startDate} → ${appState.endDate} (${appState.interval})`;
-      document.getElementById('instrumentSubtitle').textContent =
-        `${appState.ticker} — ${appState.name} • Fenêtre glissante de 12 mois (${rows.length} séances)`;
-
-      const sourceBadge = document.getElementById('sourceBadge');
-      const sourceText = document.getElementById('sourceBadgeText');
-      if (appState.isLive) {
-        sourceBadge.className = 'badge live';
-        sourceText.textContent = appState.sourceLabel;
-      } else {
-        sourceBadge.className = 'badge offline';
-        sourceText.textContent = appState.sourceLabel;
-      }
-
-      // Mise à jour des cellules fidèles à MP Graphique (M1 à M17)
-      document.getElementById('cellM1').textContent = appState.ticker;
-      document.getElementById('cellM2').textContent = appState.startDate;
-      document.getElementById('cellM3').textContent = appState.endDate;
-      document.getElementById('cellM5').textContent = fmtMoney(last.close);
-
-      document.getElementById('cellM7').textContent = fmtMoney(last.sellPlus2);
-      document.getElementById('cellM8').textContent = fmtMoney(last.plus1);
-      document.getElementById('cellM9').textContent = fmtMoney(last.reg0);
-      document.getElementById('cellM10').textContent = fmtMoney(last.minus1);
-      document.getElementById('cellM11').textContent = appState.interval;
-      document.getElementById('cellM12').textContent = fmtMoney(last.buyMinus2);
-
-      document.getElementById('cellM14').textContent = appState.pe ? fmtNum(appState.pe) : 'N/D';
-      document.getElementById('cellM15').textContent = appState.eps ? fmtMoney(appState.eps) : 'N/D';
-      document.getElementById('cellM16').textContent = fmtMoney(appState.high52);
-      document.getElementById('cellM17').textContent = fmtMoney(appState.low52);
-      document.getElementById('cellSigma').textContent = Number(appState.stdDev).toFixed(6).replace('.', ',');
-
-      // Signal de position dans le canal
-      const signalBox = document.getElementById('signalBox');
-      const signalTitle = document.getElementById('signalTitle');
-      const signalDesc = document.getElementById('signalDesc');
-
-      const setSignal = (bg, bd, col, title, desc) => {
-        signalBox.style.background = bg;
-        signalBox.style.borderColor = bd;
-        signalTitle.style.color = col;
-        signalTitle.textContent = title;
-        signalDesc.textContent = desc;
-      };
-
-      if (last.close <= last.buyMinus2) {
-        setSignal('rgba(34,197,94,.12)', 'rgba(34,197,94,.45)', '#4ade80', 'Signal : Zone d’Achat (-2σ atteinte)',
-          `Le cours (${fmtMoney(last.close)}) est sur ou sous la ligne verte Achat (${fmtMoney(last.buyMinus2)}).`);
-      } else if (last.close >= last.sellPlus2) {
-        setSignal('rgba(239,68,68,.12)', 'rgba(239,68,68,.45)', '#f87171', 'Signal : Zone de Vente (+2σ atteinte)',
-          `Le cours (${fmtMoney(last.close)}) est sur ou au-dessus de la ligne rouge Vente (${fmtMoney(last.sellPlus2)}).`);
-      } else if (last.close < last.reg0) {
-        setSignal('#162036', '#33425e', '#38bdf8', 'Position : Moitié inférieure du canal',
-          `Sous la droite centrale jaune (${fmtMoney(last.reg0)}), à ${fmtMoney(last.close - last.buyMinus2)} de la ligne verte Achat.`);
-      } else {
-        setSignal('rgba(234,179,8,.1)', 'rgba(234,179,8,.45)', '#facc15', 'Position : Moitié supérieure du canal',
-          `Au-dessus de la droite centrale jaune (${fmtMoney(last.reg0)}), à ${fmtMoney(last.sellPlus2 - last.close)} de la ligne rouge Vente.`);
-      }
-    }
-
-    function renderDataTable(rows) {
-      document.getElementById('rowCountBadge').textContent = `${rows.length} points (${appState.interval})`;
-      document.getElementById('tableSubtitle').textContent =
-        `Données calculées sur 12 mois (${appState.startDate} au ${appState.endDate}) — format identique à Export_CSV_HTML.`;
-
-      const tbody = document.getElementById('dataTableBody');
-      tbody.textContent = '';
-      const frag = document.createDocumentFragment();
-
-      rows.forEach((r) => {
-        const tr = document.createElement('tr');
-        const cells = [
-          { text: String(r.index) },
-          { text: r.date },
-          { text: fmtNum(r.close), cls: 'num', strong: true },
-          { text: fmtNum(r.sellPlus2), cls: 'num c-sell' },
-          { text: fmtNum(r.plus1), cls: 'num c-orange' },
-          { text: fmtNum(r.reg0), cls: 'num c-yellow' },
-          { text: fmtNum(r.minus1), cls: 'num c-blue' },
-          { text: fmtNum(r.buyMinus2), cls: 'num c-buy' }
-        ];
-
-        cells.forEach((c) => {
-          const td = document.createElement('td');
-          if (c.cls) td.className = c.cls;
-          if (c.strong) {
-            const strong = document.createElement('strong');
-            strong.textContent = c.text;
-            td.appendChild(strong);
-          } else {
-            td.textContent = c.text;
-          }
-          tr.appendChild(td);
-        });
-
-        frag.appendChild(tr);
-      });
-
-      tbody.appendChild(frag);
-    }
-
-    /* =========================================================================
-       7. GRAPHIQUE HTML5 <CANVAS> AVEC PRIX AU BOUT DE CHAQUE COURBE
-       ========================================================================= */
-    function renderLegend() {
-      const bar = document.getElementById('legendBar');
-      bar.textContent = '';
-
-      SERIES_CONFIG.forEach((s) => {
-        const isHidden = hiddenSeries.has(s.key);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `legend-btn ${isHidden ? 'hidden-series' : ''}`;
-        btn.setAttribute('aria-pressed', String(!isHidden));
-
-        const swatch = document.createElement('span');
-        swatch.className = 'swatch';
-        swatch.style.background = s.color;
-
-        const label = document.createElement('span');
-        label.textContent = s.label;
-
-        btn.appendChild(swatch);
-        btn.appendChild(label);
-        btn.addEventListener('click', () => {
-          if (hiddenSeries.has(s.key)) hiddenSeries.delete(s.key);
-          else hiddenSeries.add(s.key);
-          renderLegend();
-          drawCanvasChart(latestRows);
-        });
-        bar.appendChild(btn);
-      });
-    }
-
-    function drawRoundedRect(ctx, x, y, w, h, r) {
-      if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(x, y, w, h, r);
-        return;
-      }
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-    }
-
-    function drawCanvasChart(rows) {
-      const canvas = document.getElementById('regressionCanvas');
-      const wrap = document.getElementById('canvasWrap');
-      const rect = wrap.getBoundingClientRect();
-      const width = Math.max(300, rect.width);
-      const height = Math.max(300, rect.height);
-      const dpr = window.devicePixelRatio || 1;
-
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      if (!rows || rows.length === 0) {
-        chartGeometry = null;
-        return;
-      }
-
-      const activeSeries = SERIES_CONFIG.filter((s) => !hiddenSeries.has(s.key));
-      const currencySuffix = getCurrencySuffix();
-      const lastIdx = rows.length - 1;
-      const lastRow = rows[lastIdx];
-
-      // Calcule dynamiquement la marge droite selon la largeur réelle des étiquettes
-      ctx.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      let maxRightLabelW = 76;
-      activeSeries.forEach((s) => {
-        const text = `${fmtNum(Number(lastRow[s.key]))} ${currencySuffix}`;
-        maxRightLabelW = Math.max(maxRightLabelW, ctx.measureText(text).width);
-      });
-
-      const pad = { top: 24, right: Math.ceil(maxRightLabelW + 24), bottom: 42, left: 74 };
-      const plotW = Math.max(60, width - pad.left - pad.right);
-      const plotH = Math.max(60, height - pad.top - pad.bottom);
-
-      let minVal = Infinity;
-      let maxVal = -Infinity;
-
-      rows.forEach((r) => {
-        activeSeries.forEach((s) => {
-          const v = Number(r[s.key]);
-          if (Number.isFinite(v)) {
-            if (v < minVal) minVal = v;
-            if (v > maxVal) maxVal = v;
-          }
-        });
-      });
-
-      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
-        minVal = 35;
-        maxVal = 55;
-      }
-
-      const span = Math.max(0.5, maxVal - minVal);
-      const yMin = minVal - span * 0.09;
-      const yMax = maxVal + span * 0.09;
-
-      const xAt = (idx) => {
-        if (rows.length <= 1) return pad.left + plotW / 2;
-        return pad.left + (idx / (rows.length - 1)) * plotW;
-      };
-
-      const yAt = (val) => pad.top + (1 - (val - yMin) / (yMax - yMin)) * plotH;
-
-      // Grille horizontale et graduations monétaires Y
-      const yTicks = 6;
-      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-
-      for (let t = 0; t <= yTicks; t++) {
-        const val = yMin + (t / yTicks) * (yMax - yMin);
-        const y = yAt(val);
-
-        ctx.strokeStyle = '#243049';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(pad.left + plotW, y);
-        ctx.stroke();
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(`${fmtNum(val)} ${currencySuffix}`, pad.left - 8, y);
-      }
-
-      // Axe X (dates mensuelles sur 12 mois)
-      const maxXLabels = width < 640 ? 5 : 8;
-      const stepX = Math.max(1, Math.floor((rows.length - 1) / maxXLabels));
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = '#94a3b8';
-
-      for (let i = 0; i < rows.length; i += stepX) {
-        const x = xAt(i);
-        ctx.strokeStyle = '#1a2540';
-        ctx.beginPath();
-        ctx.moveTo(x, pad.top);
-        ctx.lineTo(x, pad.top + plotH);
-        ctx.stroke();
-
-        ctx.fillText(rows[i].date, x, pad.top + plotH + 10);
-      }
-
-      // Zone ombrée légère entre Vente (+2) et Achat (-2)
-      if (!hiddenSeries.has('sellPlus2') && !hiddenSeries.has('buyMinus2')) {
-        ctx.save();
-        ctx.beginPath();
-        rows.forEach((r, idx) => {
-          const x = xAt(idx);
-          const y = yAt(r.sellPlus2);
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        for (let idx = rows.length - 1; idx >= 0; idx--) {
-          ctx.lineTo(xAt(idx), yAt(rows[idx].buyMinus2));
-        }
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(234, 179, 8, 0.05)';
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Tracé des 6 courbes
-      activeSeries.forEach((s) => {
-        ctx.save();
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.width;
-        ctx.setLineDash(s.dash);
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-
-        ctx.beginPath();
-        rows.forEach((r, idx) => {
-          const x = xAt(idx);
-          const y = yAt(Number(r[s.key]));
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Prix affichés directement au bout droit de chaque courbe (anti-chevauchement + bornage vertical)
-      const endX = xAt(lastIdx);
-      const minLabelY = pad.top + 8;
-      const maxLabelY = pad.top + plotH - 8;
-
-      const endLabels = activeSeries.map((s) => {
-        const val = Number(lastRow[s.key]);
-        return {
-          series: s,
-          val,
-          rawY: yAt(val),
-          drawY: Math.max(minLabelY, Math.min(maxLabelY, yAt(val)))
-        };
-      }).sort((a, b) => a.rawY - b.rawY);
-
-      const minGap = 16;
-      for (let i = 1; i < endLabels.length; i++) {
-        if (endLabels[i].drawY - endLabels[i - 1].drawY < minGap) {
-          endLabels[i].drawY = endLabels[i - 1].drawY + minGap;
-        }
-      }
-
-      // Si le bas déborde, on remonte les étiquettes dans la zone visible
-      if (endLabels.length > 0 && endLabels[endLabels.length - 1].drawY > maxLabelY) {
-        endLabels[endLabels.length - 1].drawY = maxLabelY;
-        for (let i = endLabels.length - 2; i >= 0; i--) {
-          if (endLabels[i + 1].drawY - endLabels[i].drawY < minGap) {
-            endLabels[i].drawY = Math.max(minLabelY, endLabels[i + 1].drawY - minGap);
-          }
-        }
-      }
-
-      endLabels.forEach((item) => {
-        const s = item.series;
-        ctx.save();
-        ctx.fillStyle = s.color;
-        ctx.strokeStyle = '#111a2e';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(endX, item.rawY, 4.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        const labelText = `${fmtNum(item.val)} ${currencySuffix}`;
-        ctx.font = s.key === 'close' || s.key === 'sellPlus2' || s.key === 'buyMinus2'
-          ? 'bold 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-          : '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-
-        const textW = ctx.measureText(labelText).width;
-        const boxX = endX + 8;
-        const boxY = item.drawY - 8;
-
-        ctx.fillStyle = s.key === 'close' ? '#e2e8f0' : '#0f172a';
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        drawRoundedRect(ctx, boxX, boxY, textW + 10, 16, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = s.key === 'close' ? '#0f172a' : (s.key === 'reg0' ? '#facc15' : s.color);
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(labelText, boxX + 5, item.drawY);
-        ctx.restore();
-      });
-
-      // Repère vertical au survol de la souris
-      if (hoverIndex !== null && hoverIndex >= 0 && hoverIndex < rows.length) {
-        const hx = xAt(hoverIndex);
-        ctx.save();
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(hx, pad.top);
-        ctx.lineTo(hx, pad.top + plotH);
-        ctx.stroke();
-        ctx.restore();
-
-        const row = rows[hoverIndex];
-        activeSeries.forEach((s) => {
-          const hy = yAt(Number(row[s.key]));
-          ctx.save();
-          ctx.fillStyle = s.color;
-          ctx.strokeStyle = '#111a2e';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        });
-      }
-
-      chartGeometry = { pad, plotW, plotH, xAt, yAt };
-    }
-
-    function setupCanvasInteractions() {
-      const canvas = document.getElementById('regressionCanvas');
-      const tooltip = document.getElementById('chartTooltip');
-
-      function handleMove(clientX, clientY) {
-        if (!chartGeometry || latestRows.length === 0) {
-          tooltip.style.display = 'none';
-          return;
-        }
-
-        const rect = canvas.getBoundingClientRect();
-        const px = clientX - rect.left;
-        const py = clientY - rect.top;
-        const { pad, plotW, plotH, xAt } = chartGeometry;
-
-        if (px < pad.left - 8 || px > pad.left + plotW + 12 || py < pad.top - 8 || py > pad.top + plotH + 8) {
-          hoverIndex = null;
-          tooltip.style.display = 'none';
-          drawCanvasChart(latestRows);
-          return;
-        }
-
-        let bestIdx = 0;
-        let bestDist = Infinity;
-        for (let i = 0; i < latestRows.length; i++) {
-          const d = Math.abs(xAt(i) - px);
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = i;
-          }
-        }
-
-        hoverIndex = bestIdx;
-        drawCanvasChart(latestRows);
-
-        const r = latestRows[bestIdx];
-        tooltip.textContent = '';
-
-        const dateDiv = document.createElement('div');
-        dateDiv.className = 'tooltip-date';
-        dateDiv.textContent = `${r.date} (Séance #${r.index})`;
-        tooltip.appendChild(dateDiv);
-
-        SERIES_CONFIG.forEach((s) => {
-          const rowDiv = document.createElement('div');
-          rowDiv.className = 'tooltip-row';
-
-          const leftSpan = document.createElement('span');
-          const dotSpan = document.createElement('span');
-          dotSpan.className = 'tooltip-dot';
-          dotSpan.style.background = s.color;
-          leftSpan.appendChild(dotSpan);
-          leftSpan.appendChild(document.createTextNode(s.label));
-
-          const valStrong = document.createElement('strong');
-          valStrong.textContent = `${fmtNum(r[s.key])} ${appState.currency}`;
-
-          rowDiv.appendChild(leftSpan);
-          rowDiv.appendChild(valStrong);
-          tooltip.appendChild(rowDiv);
-        });
-
-        tooltip.style.display = 'block';
-        const tipRect = tooltip.getBoundingClientRect();
-        let left = px + 14;
-        if (left + tipRect.width > rect.width - 10) {
-          left = Math.max(10, px - tipRect.width - 14);
-        }
-        let top = py - 14;
-        if (top + tipRect.height > rect.height - 10) {
-          top = Math.max(10, rect.height - tipRect.height - 10);
-        }
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${Math.max(10, top)}px`;
-      }
-
-      canvas.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
-      canvas.addEventListener('mouseleave', () => {
-        hoverIndex = null;
-        tooltip.style.display = 'none';
-        drawCanvasChart(latestRows);
-      });
-      canvas.addEventListener('touchmove', (e) => {
-        if (e.touches?.[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-
-      window.addEventListener('resize', () => drawCanvasChart(latestRows));
-    }
-
-    /* =========================================================================
-       8. CHARGEMENT PRINCIPAL DES DONNÉES & ÉVÉNEMENTS UI
-       ========================================================================= */
-    function syncInputsFromState() {
-      syncAutoDatesIfNeeded();
-      const isManual = appState.dateMode === 'manual';
-
-      document.getElementById('tickerInput').value = appState.ticker;
-      document.getElementById('nameInput').value = appState.name;
-      document.getElementById('intervalSelect').value = appState.interval;
-      document.getElementById('dateModeSelect').value = appState.dateMode;
-      document.getElementById('startDateInput').value = appState.startDate;
-      document.getElementById('endDateInput').value = appState.endDate;
-      document.getElementById('startDateInput').disabled = !isManual;
-      document.getElementById('endDateInput').disabled = !isManual;
-
-      document.querySelectorAll('.btn-chip').forEach((chip) => {
-        chip.classList.toggle('active', chip.dataset.ticker === appState.ticker.toUpperCase());
-      });
-    }
-
-    async function loadMarketData() {
-      appState.ticker = (document.getElementById('tickerInput').value || 'TSE:XEQT').trim().toUpperCase();
-      appState.interval = document.getElementById('intervalSelect').value;
-      appState.dateMode = document.getElementById('dateModeSelect').value;
-
-      if (appState.dateMode === 'auto') {
-        syncAutoDatesIfNeeded();
-      } else {
-        const s = document.getElementById('startDateInput').value;
-        const e = document.getElementById('endDateInput').value;
-        if (!s || !e || s > e) {
-          showBanner('Dates manuelles invalides : la date de départ doit être antérieure ou égale à la date de fin.', 'warning');
-          return;
-        }
-        appState.startDate = s;
-        appState.endDate = e;
-      }
-
-      syncInputsFromState();
-      showBanner(`Récupération des cotations sur 12 mois pour ${appState.ticker}...`, 'info');
-
-      try {
-        const liveData = await fetchYahooChartData(
-          appState.ticker,
-          appState.interval,
-          appState.startDate,
-          appState.endDate
-        );
-
-        appState.name = liveData.name;
-        appState.currency = liveData.currency;
-        appState.currentPrice = liveData.currentPrice;
-        appState.high52 = liveData.high52;
-        appState.low52 = liveData.low52;
-        appState.pe = liveData.pe;
-        appState.eps = liveData.eps;
-        appState.isLive = true;
-        appState.sourceLabel = 'Cours temps réel synchronisé';
-
-        const { rows, stdDev } = computeRegressionSeries(liveData.points);
-        appState.stdDev = stdDev;
-        latestRows = rows;
-
-        syncInputsFromState();
-        updateDashboard(latestRows);
-        renderDataTable(latestRows);
-        drawCanvasChart(latestRows);
-
-        showBanner(
-          `Données en direct chargées pour ${appState.ticker} (${latestRows.length} séances du ${appState.startDate} au ${appState.endDate}).`,
-          'success'
-        );
-      } catch (err) {
-        const fallback = buildOfflineFallbackPoints(
-          appState.ticker,
-          appState.interval,
-          appState.startDate,
-          appState.endDate
-        );
-
-        appState.name = fallback.name;
-        appState.currency = fallback.currency;
-        appState.currentPrice = fallback.currentPrice;
-        appState.high52 = fallback.high52;
-        appState.low52 = fallback.low52;
-        appState.pe = fallback.pe;
-        appState.eps = fallback.eps;
-        appState.isLive = false;
-        appState.sourceLabel = 'Mode hors ligne autonome';
-
-        const { rows, stdDev } = computeRegressionSeries(fallback.points);
-        appState.stdDev = stdDev;
-        latestRows = rows;
-
-        syncInputsFromState();
-        updateDashboard(latestRows);
-        renderDataTable(latestRows);
-        drawCanvasChart(latestRows);
-
-        showBanner(
-          `Flux réseau indisponible : affichage du mode autonome local pour ${appState.ticker} (${latestRows.length} points).`,
-          'warning'
-        );
-      }
-    }
-
-    function exportOptionalCsv() {
-      const headers = ['Index', 'Date', 'Cours', 'Vente (+2)', 'Tendance +1', 'Regression (0)', 'Tendance -1', 'Achat (-2)'];
-      const lines = [
-        headers.join(','),
-        ...latestRows.map((r) => [r.index, r.date, r.close, r.sellPlus2, r.plus1, r.reg0, r.minus1, r.buyMinus2].join(','))
-      ];
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${appState.ticker.replace(/[^a-zA-Z0-9_-]/g, '_')}_regression_12_mois.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showBanner('Fichier CSV exporté.', 'success');
-    }
-
-    async function copyTableToClipboard() {
-      const tsv = [
-        ['Index', 'Date', 'Cours', 'Vente (+2)', 'Tendance +1', 'Regression (0)', 'Tendance -1', 'Achat (-2)'].join('\t'),
-        ...latestRows.map((r) => [r.index, r.date, r.close, r.sellPlus2, r.plus1, r.reg0, r.minus1, r.buyMinus2].join('\t'))
-      ].join('\n');
-
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(tsv);
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = tsv;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand('copy');
-          document.body.removeChild(ta);
-          if (!ok) throw new Error('Copie refusée');
-        }
-        showBanner('Tableau copié dans le presse-papiers (prêt à coller dans Google Sheets).', 'success');
-      } catch (err) {
-        showBanner('Impossible de copier automatiquement dans le presse-papiers.', 'warning');
-      }
-    }
-
     window.addEventListener('DOMContentLoaded', () => {
-      syncAutoDatesIfNeeded();
-      syncInputsFromState();
-      renderLegend();
-      setupCanvasInteractions();
+      setDefaultDates();
+
+      $('toggleCsvBtn').addEventListener('click', () => {
+        const p = $('csvPanel');
+        p.style.display = p.style.display === 'block' ? 'none' : 'block';
+      });
+      $('loadCsvBtn').addEventListener('click', parseManualCsv);
+      $('refreshBtn').addEventListener('click', loadMarketData);
+
+      $('tickerSelect').addEventListener('change', () => {
+        $('customTicker').value = '';
+        loadMarketData();
+      });
+      $('customTicker').addEventListener('input', () => {
+        clearTimeout(customDebounceTimer);
+        customDebounceTimer = setTimeout(loadMarketData, 600);
+      });
+      $('customTicker').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { clearTimeout(customDebounceTimer); loadMarketData(); }
+      });
+      $('startDate').addEventListener('change', loadMarketData);
+      $('endDate').addEventListener('change', loadMarketData);
+      $('intervalSelect').addEventListener('change', loadMarketData);
+      $('sigmaMode').addEventListener('change', loadMarketData);
+
       loadMarketData();
-      scheduleMidnightRefresh();
-
-      // Actualisation automatique au changement de jour
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && appState.dateMode === 'auto') {
-          const prevEnd = appState.endDate;
-          syncAutoDatesIfNeeded();
-          if (appState.endDate !== prevEnd) {
-            loadMarketData();
-          }
-        }
-      });
-
-      document.getElementById('loadTickerBtn').addEventListener('click', loadMarketData);
-      document.getElementById('refreshNowBtn').addEventListener('click', loadMarketData);
-      document.getElementById('intervalSelect').addEventListener('change', loadMarketData);
-      document.getElementById('dateModeSelect').addEventListener('change', () => {
-        appState.dateMode = document.getElementById('dateModeSelect').value;
-        syncInputsFromState();
-        if (appState.dateMode === 'auto') loadMarketData();
-      });
-
-      document.getElementById('tickerInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') loadMarketData();
-      });
-
-      document.querySelectorAll('.btn-chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          document.getElementById('tickerInput').value = chip.dataset.ticker;
-          loadMarketData();
-        });
-      });
-
-      // Basculement d'onglets (MP Graphique <-> Données & Formules)
-      const tabGraphBtn = document.getElementById('tabGraphBtn');
-      const tabDataBtn = document.getElementById('tabDataBtn');
-      const viewGraph = document.getElementById('viewGraph');
-      const viewData = document.getElementById('viewData');
-
-      tabGraphBtn.addEventListener('click', () => {
-        tabGraphBtn.classList.add('active');
-        tabDataBtn.classList.remove('active');
-        tabGraphBtn.setAttribute('aria-selected', 'true');
-        tabDataBtn.setAttribute('aria-selected', 'false');
-        viewGraph.classList.remove('hidden-view');
-        viewData.classList.add('hidden-view');
-        drawCanvasChart(latestRows);
-      });
-
-      tabDataBtn.addEventListener('click', () => {
-        tabDataBtn.classList.add('active');
-        tabGraphBtn.classList.remove('active');
-        tabDataBtn.setAttribute('aria-selected', 'true');
-        tabGraphBtn.setAttribute('aria-selected', 'false');
-        viewData.classList.remove('hidden-view');
-        viewGraph.classList.add('hidden-view');
-      });
-
-      // Synchronisation optionnelle via URL Google Sheets publiée sur le Web
-      document.getElementById('syncSheetsUrlBtn').addEventListener('click', async () => {
-        const url = document.getElementById('sheetsUrlInput').value.trim();
-        if (!url) {
-          showBanner('Veuillez coller l’URL CSV publiée de votre onglet Export_CSV_HTML.', 'warning');
-          return;
-        }
-        try {
-          showBanner('Synchronisation directe avec votre Google Sheets...', 'info');
-          const rows = await loadFromPublishedSheetsCsv(url);
-          const closes = rows.map((r) => r.close);
-
-          latestRows = rows;
-          appState.ticker = 'SHEETS';
-          appState.name = 'Google Sheets synchronisé';
-          appState.currency = 'CAD';
-          appState.startDate = rows[0].date;
-          appState.endDate = rows[rows.length - 1].date;
-          appState.currentPrice = rows[rows.length - 1].close;
-          appState.high52 = Math.max(...closes);
-          appState.low52 = Math.min(...closes);
-          appState.pe = null;
-          appState.eps = null;
-          appState.stdDev = computeSampleStdDev(closes);
-          appState.isLive = true;
-          appState.sourceLabel = 'Synchronisé avec Google Sheets';
-
-          syncInputsFromState();
-          updateDashboard(latestRows);
-          renderDataTable(latestRows);
-          drawCanvasChart(latestRows);
-          showBanner(`Synchronisation réussie avec votre Google Sheets (${rows.length} lignes chargées).`, 'success');
-        } catch (err) {
-          showBanner('Impossible de lire cette URL. Vérifiez que la feuille est bien publiée au format CSV.', 'warning');
-        }
-      });
-
-      document.getElementById('copyTableBtn').addEventListener('click', copyTableToClipboard);
-      document.getElementById('exportCsvBtn').addEventListener('click', exportOptionalCsv);
     });
   </script>
 </body>
